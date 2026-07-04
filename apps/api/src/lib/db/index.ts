@@ -8,8 +8,8 @@ export function createDb(env: Env) {
   if (db) return db;
 
   const client = postgres(env.DATABASE_URL, {
-    max: 20,
-    idle_timeout: 30,
+    max: 5,
+    idle_timeout: 5,
     connect_timeout: 10,
   });
 
