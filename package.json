@@ -1,6 +1,7 @@
 {
   "name": "golden-age",
   "private": true,
+  "type": "module",
   "workspaces": ["packages/*", "apps/*"],
   "scripts": {
     "dev": "bun run --cwd apps/api dev & bun run --cwd apps/web dev",
