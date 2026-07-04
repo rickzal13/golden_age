@@ -1,7 +1,7 @@
-import { createApp } from "../src/app";
-import { createDb } from "../src/lib/db";
-import { setDecryptionKey } from "../src/lib/decryption";
-import { getPrivateKeyPem, initJwt } from "../src/lib/jwt";
+import { createApp } from "../apps/api/src/app";
+import { createDb } from "../apps/api/src/lib/db";
+import { setDecryptionKey } from "../apps/api/src/lib/decryption";
+import { getPrivateKeyPem, initJwt } from "../apps/api/src/lib/jwt";
 
 function getEnv() {
   const pem = process.env.JWT_PRIVATE_KEY || "";
@@ -28,7 +28,6 @@ function getEnv() {
 const env = getEnv();
 
 createDb(env);
-try { (await import("../src/lib/redis")).createRedis(env); } catch { /* skip redis */ }
 await initJwt(env);
 setDecryptionKey(getPrivateKeyPem());
 
