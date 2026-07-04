@@ -18,10 +18,12 @@
     "db:migrate": "bun run --cwd apps/api db:migrate",
     "db:generate": "bun run --cwd apps/api db:generate",
     "db:seed": "bun run --cwd apps/api db:seed",
+    "build:vercel": "node build-vercel.mjs",
     "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.0",
+    "esbuild": "^0.25.0",
     "typescript": "^5.7.0"
   },
   "dependencies": {
