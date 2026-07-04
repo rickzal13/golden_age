@@ -10,7 +10,7 @@ const env = loadEnv();
 
 // Initialize infrastructure
 createDb(env);
-createRedis(env);
+try { createRedis(env); } catch { console.log("Redis not available — skipping"); }
 createS3(env);
 await initJwt(env);
 setDecryptionKey(getPrivateKeyPem());

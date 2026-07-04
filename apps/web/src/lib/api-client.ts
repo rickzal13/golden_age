@@ -1,9 +1,6 @@
 import ky from "ky";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
-
 export const apiClient = ky.create({
-  prefixUrl: API_URL,
   credentials: "include",
   headers: {
     "Content-Type": "application/json",
@@ -23,7 +20,7 @@ export const apiClient = ky.create({
         if (response.status !== 401) return response;
 
         try {
-          const refreshResponse = await fetch(`${API_URL}/api/v1/auth/refresh`, {
+          const refreshResponse = await fetch("/api/v1/auth/refresh", {
             method: "POST",
             credentials: "include",
           });
