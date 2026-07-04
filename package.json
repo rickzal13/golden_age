@@ -22,5 +22,15 @@
   "devDependencies": {
     "@biomejs/biome": "^1.9.0",
     "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "@golden-age/shared": "file:packages/shared",
+    "@hono/zod-validator": "^0.8.0",
+    "bcryptjs": "^2.4.3",
+    "drizzle-orm": "^0.38.0",
+    "hono": "^4.6.0",
+    "jose": "^5.9.0",
+    "postgres": "^3.4.0",
+    "zod": "^3.24.0"
   }
 }
