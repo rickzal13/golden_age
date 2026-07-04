@@ -1,6 +1,6 @@
 {
   "installCommand": "npm install",
-  "buildCommand": "npx esbuild api/index.ts --bundle --platform=node --target=node20 --format=esm --outfile=api/index.js --external:postgres --external:bcryptjs && rm api/index.ts && cd apps/web && npm run build",
+  "buildCommand": "npx esbuild api/index.ts --bundle --platform=node --target=node20 --format=esm --outfile=api/index.js --external:postgres --external:bcryptjs && mv api/index.ts api/_source.ts && cd apps/web && npm run build",
   "outputDirectory": "apps/web/dist",
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index?__path=:path*" },
