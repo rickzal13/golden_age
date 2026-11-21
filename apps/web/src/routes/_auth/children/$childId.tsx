@@ -1,6 +1,7 @@
 import type { Child } from "@golden-age/shared";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { Modal } from "../../../components/ui/Modal";
 import { StatusDot } from "../../../components/ui/StatusDot";
 import {
   archiveChildApi,
@@ -247,6 +248,9 @@ export default function ChildDetailPage() {
                   </p>
                 )}
                 <div className="mt-3 flex flex-wrap gap-2">
+                  <Link to={`/children/${childId}/vaccinations`} className="block text-teal-600">
+                    Imunisasi
+                  </Link>
                   <Link
                     to={`/children/${childId}/growth?add=true`}
                     className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
@@ -302,128 +306,137 @@ export default function ChildDetailPage() {
       )}
 
       {editing && (
-        <form onSubmit={handleSave}>
-          <h1 className="text-2xl font-bold text-gray-900">Edit Child</h1>
-          <div className="mt-6 space-y-4">
-            <div>
-              <label htmlFor="edit-name" className="block text-sm font-medium text-gray-700">
-                Full Name
-              </label>
-              <input
-                id="edit-name"
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-              />
+        <Modal title="Edit child" busy={saving} onClose={() => setEditing(false)}>
+          <form onSubmit={handleSave}>
+            {error && (
+              <p role="alert" className="text-sm text-red-600">
+                {error}
+              </p>
+            )}
+
+            <div className="mt-6 space-y-4">
+              <div>
+                <label htmlFor="edit-name" className="block text-sm font-medium text-gray-700">
+                  Full Name
+                </label>
+                <input
+                  id="edit-name"
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-gender" className="block text-sm font-medium text-gray-700">
+                  Gender
+                </label>
+                <select
+                  id="edit-gender"
+                  value={gender}
+                  onChange={(e) => setGender(e.target.value as "male" | "female")}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                >
+                  <option value="male">Boy</option>
+                  <option value="female">Girl</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="edit-dob" className="block text-sm font-medium text-gray-700">
+                  Date of Birth
+                </label>
+                <input
+                  id="edit-dob"
+                  type="date"
+                  required
+                  max={new Date().toISOString().split("T")[0]}
+                  value={dateOfBirth}
+                  onChange={(e) => setDateOfBirth(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="edit-weight" className="block text-sm font-medium text-gray-700">
+                    Birth Weight (g)
+                  </label>
+                  <input
+                    id="edit-weight"
+                    type="number"
+                    min={500}
+                    max={8000}
+                    value={birthWeightG}
+                    onChange={(e) => setBirthWeightG(e.target.value)}
+                    className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="edit-length" className="block text-sm font-medium text-gray-700">
+                    Birth Length (cm)
+                  </label>
+                  <input
+                    id="edit-length"
+                    type="number"
+                    min={20}
+                    max={70}
+                    step={0.1}
+                    value={birthLengthCm}
+                    onChange={(e) => setBirthLengthCm(e.target.value)}
+                    className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="edit-blood" className="block text-sm font-medium text-gray-700">
+                  Blood Type
+                </label>
+                <input
+                  id="edit-blood"
+                  type="text"
+                  maxLength={5}
+                  value={birthBloodType}
+                  onChange={(e) => setBirthBloodType(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-notes" className="block text-sm font-medium text-gray-700">
+                  Birth Notes
+                </label>
+                <textarea
+                  id="edit-notes"
+                  rows={3}
+                  maxLength={1000}
+                  value={birthNotes}
+                  onChange={(e) => setBirthNotes(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                />
+              </div>
             </div>
-            <div>
-              <label htmlFor="edit-gender" className="block text-sm font-medium text-gray-700">
-                Gender
-              </label>
-              <select
-                id="edit-gender"
-                value={gender}
-                onChange={(e) => setGender(e.target.value as "male" | "female")}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+            {error && (
+              <div className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+                {error}
+              </div>
+            )}
+            <div className="mt-6 flex gap-3">
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex-1 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
               >
-                <option value="male">Boy</option>
-                <option value="female">Girl</option>
-              </select>
+                {saving ? "Saving..." : "Save Changes"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
             </div>
-            <div>
-              <label htmlFor="edit-dob" className="block text-sm font-medium text-gray-700">
-                Date of Birth
-              </label>
-              <input
-                id="edit-dob"
-                type="date"
-                required
-                max={new Date().toISOString().split("T")[0]}
-                value={dateOfBirth}
-                onChange={(e) => setDateOfBirth(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="edit-weight" className="block text-sm font-medium text-gray-700">
-                  Birth Weight (g)
-                </label>
-                <input
-                  id="edit-weight"
-                  type="number"
-                  min={500}
-                  max={8000}
-                  value={birthWeightG}
-                  onChange={(e) => setBirthWeightG(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-length" className="block text-sm font-medium text-gray-700">
-                  Birth Length (cm)
-                </label>
-                <input
-                  id="edit-length"
-                  type="number"
-                  min={20}
-                  max={70}
-                  step={0.1}
-                  value={birthLengthCm}
-                  onChange={(e) => setBirthLengthCm(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                />
-              </div>
-            </div>
-            <div>
-              <label htmlFor="edit-blood" className="block text-sm font-medium text-gray-700">
-                Blood Type
-              </label>
-              <input
-                id="edit-blood"
-                type="text"
-                maxLength={5}
-                value={birthBloodType}
-                onChange={(e) => setBirthBloodType(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-              />
-            </div>
-            <div>
-              <label htmlFor="edit-notes" className="block text-sm font-medium text-gray-700">
-                Birth Notes
-              </label>
-              <textarea
-                id="edit-notes"
-                rows={3}
-                maxLength={1000}
-                value={birthNotes}
-                onChange={(e) => setBirthNotes(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-              />
-            </div>
-          </div>
-          {error && (
-            <div className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
-          )}
-          <div className="mt-6 flex gap-3">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex-1 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-            >
-              {saving ? "Saving..." : "Save Changes"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+          </form>
+        </Modal>
       )}
     </div>
   );

@@ -270,3 +270,35 @@
 ---
 
 *This document reflects the state of the project as of 21 June 2026. It should be updated after each major phase completion.*
+
+## Phase 5a implementation update
+
+Added shared vaccination DTO/validation and calendar-date helpers, vaccination tables and additive migration runner, immutable Indonesia routine infant/baduta seed (20 doses), idempotent backfill, transactional generation on child creation, authenticated list/update endpoints, and a child-specific vaccination timeline with recording progress and correction/cancellation controls. Country coverage is Indonesia only; AEFI, certificates and notification delivery remain deferred. See `docs/PHASE_5A.md` for deployment and verification requirements. Validation results must be checked before deployment; historical Drizzle metadata is gitignored; the local journal stops at 0001 and is not reconstructed automatically.
+
+Validation in this session: 4 new shared unit tests passed; web production build passed; targeted Biome checks passed. Backend build and API/web typecheck were interrupted after remaining silent for several minutes. API integration verification is not yet confirmed; do not consider the feature production-validated until it passes against a dedicated migrated/seeded test database.
+
+## Phase 5a local activation — 15 November 2026
+
+- Database target is local PostgreSQL (`golden_age`); remote database was not migrated.
+- Vaccination migration, seed, and backfill completed successfully, then repeated to verify idempotency: 20 schedule definitions, 0 duplicate child/schedule pairs, and all active Indonesian children scheduled (1 of 1 at verification).
+- Created separate `golden_age_test`, applied historical SQL baseline and vaccination schema, and seeded before integration tests.
+- Fixed vaccination scripts to load the repository-root `.env` explicitly when run with `--cwd apps/api`; supplied environment variables still override this file.
+- Vaccination integration: 5 passed, 0 failed after deleting child fixtures before parent fixtures. Updated child-management fixture cleanup for the new vaccination references.
+- Shared tests: 17 passed. Backend build and frontend production build passed. API typecheck passed. Build/import startup can take several minutes in this environment; an early timeout did not indicate a compiler failure.
+- Frontend typecheck reports existing errors: growth/page.tsx line 84 (`string | undefined`) and profile.tsx lines 215/218 (`User.phone` absent).
+- Global Biome check reports 39 errors and 10 warnings, including pre-existing growth, landing, and formatting issues; no broad autofix applied. Feature-focused checks passed.
+- Browser-based mobile/desktop and keyboard interaction checks have not been performed in this session; no browser automation tool is available.
+
+Final regression result: all 34 API tests across 5 files passed against dedicated local `golden_age_test`; all 17 shared tests passed (51 total, 0 failures). Existing auth, hash, children and growth coverage passed alongside vaccination coverage. Targeted Biome checks passed for all changed TypeScript/TSX files and the API package manifest.
+
+## Dashboard UI refresh — 15 November 2026
+
+Replaced authenticated top navigation with a dark teal sidebar and a native-dialog mobile drawer. Dashboard now focuses on the selected child with growth, vaccination recording progress and quick actions (three primary cards). Added a shared child selector/context and `/vaccinations` entry route; active child routes take priority, archived/missing selections fall back to an active child, and state resets when the authenticated layout unmounts. Child-list query keys include the current user and route to refresh after child-management navigation. Existing vaccination recording flows remain in place with a child switcher.
+
+Fixed the API client base URL: relative `api/v1/...` requests previously resolved under nested child routes, producing HTML instead of JSON. Requests now resolve from the application origin. No backend or database schema changes in this UI phase. A separate local demo account/child was created for browser checks; existing user accounts were not changed. Desktop/mobile dashboard screenshots were inspected. Final verification results follow below.
+
+UI verification: production build passed (157 modules); targeted Biome check passed for nine changed files. Chrome headless with a dedicated local demo account rendered the new dashboard on 1440px desktop and 375px mobile. Navigating to `/vaccinations` redirected to the selected child's vaccination page and rendered the 20-dose timeline successfully after fixing the API base URL. Preview is serving the latest build on port 5173. Component tests and final typecheck results are recorded separately below.
+
+Dashboard component tests: 2 passed, 0 failed (selection switch and vaccinations empty-state). Browser verification confirmed `/vaccinations` resolves to the demo child's route and renders the actual 20-dose timeline, with the Vaccinations sidebar item active. Existing frontend typecheck errors from the earlier check remain in growth/page.tsx and profile.tsx; final recheck status is noted below.
+
+Final UI validation: 2 component tests plus 17 shared tests passed, production build and targeted lint passed. A final full frontend typecheck was stopped after remaining silent for more than ten minutes; its success is not claimed. The prior run reported only the three existing growth/profile errors. The latest desktop vaccination screenshot shows selected-child context and the actual timeline. Mobile dashboard screenshot was visually checked; the later drawer/Escape browser check could not be completed because the isolated demo browser session expired. Tablet page overflow check returned false. Preview remains on http://localhost:5173; reload to load the new asset hashes.

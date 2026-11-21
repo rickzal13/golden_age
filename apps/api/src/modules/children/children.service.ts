@@ -3,6 +3,7 @@ import type { InferInsertModel } from "drizzle-orm";
 import { getDb } from "../../lib/db";
 import { children } from "../../lib/db/schema";
 import { ForbiddenError, NotFoundError } from "../../lib/errors";
+import { generateVaccinations } from "../vaccinations/vaccinations.service";
 import type { CreateChildInput, UpdateChildInput } from "./children.schema";
 
 type ChildInsert = InferInsertModel<typeof children>;
@@ -44,10 +45,12 @@ export async function createChild(parentId: string, input: CreateChildInput) {
   if (input.birthBloodType) values.birthBloodType = input.birthBloodType;
   if (input.birthNotes) values.birthNotes = input.birthNotes;
 
-  const [child] = await db.insert(children).values(values).returning();
-
-  if (!child) throw new Error("Failed to create child");
-  return child;
+  return db.transaction(async (tx) => {
+    const [child] = await tx.insert(children).values(values).returning();
+    if (!child) throw new Error("Failed to create child");
+    await generateVaccinations(tx, child);
+    return child;
+  });
 }
 
 export async function updateChild(childId: string, parentId: string, input: UpdateChildInput) {

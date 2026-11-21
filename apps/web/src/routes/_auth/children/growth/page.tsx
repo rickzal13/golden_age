@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ConfirmationDialog } from "../../../../components/ui/ConfirmationDialog";
 import { GrowthSummaryCard } from "../../../../components/ui/GrowthSummaryCard";
+import { Modal } from "../../../../components/ui/Modal";
 import {
   createGrowthRecordApi,
   deleteGrowthRecordApi,
@@ -41,7 +42,7 @@ export default function ChildGrowthPage() {
   const [deleteTarget, setDeleteTarget] = useState<Record | null>(null);
   const [type, setType] = useState("weight");
   const [value, setValue] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [date, setDate] = useState(new Date().toISOString().split("T")[0] ?? "");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -49,16 +50,17 @@ export default function ChildGrowthPage() {
 
   const { summary, refetch: refetchSummary } = useGrowthSummary(childId);
 
-  const fetchRecords = () => {
+  const fetchRecords = useCallback(() => {
     if (!childId) return;
     getGrowthRecordsApi(childId)
       .then((r) => setRecords(r.data))
+      .catch(() => setError("Unable to load growth records"))
       .finally(() => setLoading(false));
-  };
+  }, [childId]);
 
   useEffect(() => {
     fetchRecords();
-  }, [childId]);
+  }, [fetchRecords]);
 
   const filteredRecords = records.filter((r) => r.type === activeTab);
 
@@ -223,62 +225,69 @@ export default function ChildGrowthPage() {
 
       {/* Add form */}
       {showForm && (
-        <form
-          onSubmit={handleAdd}
-          className="mt-4 rounded-xl border border-gray-100 bg-white p-5 space-y-4"
-        >
-          <h3 className="text-sm font-semibold text-gray-700">
-            Add {TABS.find((t) => t.key === activeTab)?.label} Record
-          </h3>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="gf-value" className="block text-sm font-medium text-gray-700">
-                Value ({activeTab === "weight" ? "kg" : "cm"})
-              </label>
-              <input
-                id="gf-value"
-                type="number"
-                step="0.01"
-                required
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label htmlFor="gf-date" className="block text-sm font-medium text-gray-700">
-                Date
-              </label>
-              <input
-                id="gf-date"
-                type="date"
-                required
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="gf-notes" className="block text-sm font-medium text-gray-700">
-              Notes (optional)
-            </label>
-            <input
-              id="gf-notes"
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+        <Modal title="Add growth record" busy={saving} onClose={() => setShowForm(false)}>
+          {error && (
+            <p role="alert" className="text-sm text-red-600">
+              {error}
+            </p>
+          )}
+          <form
+            onSubmit={handleAdd}
+            className="mt-4 rounded-xl border border-gray-100 bg-white p-5 space-y-4"
           >
-            {saving ? "Saving..." : "Save"}
-          </button>
-        </form>
+            <h3 className="text-sm font-semibold text-gray-700">
+              Add {TABS.find((t) => t.key === activeTab)?.label} Record
+            </h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="gf-value" className="block text-sm font-medium text-gray-700">
+                  Value ({activeTab === "weight" ? "kg" : "cm"})
+                </label>
+                <input
+                  id="gf-value"
+                  type="number"
+                  step="0.01"
+                  required
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="gf-date" className="block text-sm font-medium text-gray-700">
+                  Date
+                </label>
+                <input
+                  id="gf-date"
+                  type="date"
+                  required
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="gf-notes" className="block text-sm font-medium text-gray-700">
+                Notes (optional)
+              </label>
+              <input
+                id="gf-notes"
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+            >
+              {saving ? "Saving..." : "Save"}
+            </button>
+          </form>
+        </Modal>
       )}
 
       {/* Records list */}
@@ -345,88 +354,90 @@ export default function ChildGrowthPage() {
 
       {/* Edit Modal */}
       {showEditModal && editingRecord && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-4">
-          <div
-            className="fixed inset-0 bg-black/30"
-            onClick={() => {
-              setShowEditModal(false);
-              setEditingRecord(null);
-            }}
-          />
-          <div className="relative z-10 w-full max-w-md rounded-t-xl sm:rounded-xl bg-white p-6 shadow-lg">
-            <h3 className="text-base font-semibold text-gray-900">Edit Record</h3>
-            <form onSubmit={handleUpdate} className="mt-4 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Type</label>
-                <p className="mt-1 text-sm text-gray-500">
-                  {type === "weight"
-                    ? "Weight (kg)"
-                    : type === "height"
-                      ? "Height (cm)"
-                      : "Head Circ. (cm)"}
-                </p>
-              </div>
-              <div>
-                <label htmlFor="edit-val" className="block text-sm font-medium text-gray-700">
-                  Value
-                </label>
-                <input
-                  id="edit-val"
-                  type="number"
-                  step="0.01"
-                  required
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-date" className="block text-sm font-medium text-gray-700">
-                  Date
-                </label>
-                <input
-                  id="edit-date"
-                  type="date"
-                  required
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-notes" className="block text-sm font-medium text-gray-700">
-                  Notes
-                </label>
-                <input
-                  id="edit-notes"
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowEditModal(false);
-                    setEditingRecord(null);
-                  }}
-                  className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="flex-1 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-                >
-                  {saving ? "Saving..." : "Update"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <Modal
+          title="Edit growth record"
+          busy={saving}
+          onClose={() => {
+            setShowEditModal(false);
+            setEditingRecord(null);
+          }}
+        >
+          {error && (
+            <p role="alert" className="text-sm text-red-600">
+              {error}
+            </p>
+          )}
+          <form onSubmit={handleUpdate} className="mt-4 space-y-4">
+            <div>
+              <p className="block text-sm font-medium text-gray-700">Type</p>
+              <p className="mt-1 text-sm text-gray-500">
+                {type === "weight"
+                  ? "Weight (kg)"
+                  : type === "height"
+                    ? "Height (cm)"
+                    : "Head Circ. (cm)"}
+              </p>
+            </div>
+            <div>
+              <label htmlFor="edit-val" className="block text-sm font-medium text-gray-700">
+                Value
+              </label>
+              <input
+                id="edit-val"
+                type="number"
+                step="0.01"
+                required
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="edit-date" className="block text-sm font-medium text-gray-700">
+                Date
+              </label>
+              <input
+                id="edit-date"
+                type="date"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="edit-notes" className="block text-sm font-medium text-gray-700">
+                Notes
+              </label>
+              <input
+                id="edit-notes"
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEditModal(false);
+                  setEditingRecord(null);
+                }}
+                className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex-1 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+              >
+                {saving ? "Saving..." : "Update"}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {/* Delete Confirmation */}

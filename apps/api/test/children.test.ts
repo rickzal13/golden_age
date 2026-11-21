@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { loadEnv } from "../src/env";
 import { createDb, getDb } from "../src/lib/db";
-import { users } from "../src/lib/db/schema";
+import { children, users } from "../src/lib/db/schema";
 import { setDecryptionKey } from "../src/lib/decryption";
 import { hashPassword } from "../src/lib/hash";
 import { getPrivateKeyPem, initJwt } from "../src/lib/jwt";
@@ -121,6 +121,7 @@ describe("children service", () => {
   });
 
   it("cleanup", async () => {
+    await db.delete(children).where(eq(children.parentId, testParentId));
     await db.delete(users).where(eq(users.id, testParentId));
     await db.delete(users).where(eq(users.id, otherParentId));
   });

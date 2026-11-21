@@ -8,6 +8,7 @@ import { childrenRoutes } from "./modules/children/children.routes";
 import { filesRoutes } from "./modules/files/files.routes";
 import { growthRoutes } from "./modules/growth/growth.routes";
 import { usersRoutes } from "./modules/users/users.routes";
+import { vaccinationRoutes } from "./modules/vaccinations/vaccinations.routes";
 
 export function createApp(env: Env) {
   const app = new Hono<{ Bindings: Env }>();
@@ -60,6 +61,7 @@ export function createApp(env: Env) {
   app.route("/api/v1/children", childrenRoutes);
   app.route("/api/v1/files", filesRoutes);
   app.route("/api/v1", growthRoutes);
+  app.route("/api/v1", vaccinationRoutes);
 
   return app;
 }

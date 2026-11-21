@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -129,3 +130,35 @@ export const measurementReference = pgTable("measurement_reference", {
   M: decimal("M", { precision: 10, scale: 6 }).notNull(),
   S: decimal("S", { precision: 10, scale: 6 }).notNull(),
 });
+
+export const vaccineSchedules = pgTable("vaccine_schedules", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  code: text("code").notNull().unique(),
+  countryCode: text("country_code").notNull(),
+  version: text("version").notNull(),
+  vaccineName: text("vaccine_name").notNull(),
+  doseNumber: integer("dose_number").notNull(),
+  ageMonths: integer("age_months").notNull(),
+  source: text("source").notNull(),
+});
+export const vaccinationRecords = pgTable(
+  "vaccination_records",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    childId: uuid("child_id")
+      .notNull()
+      .references(() => children.id, { onDelete: "cascade" }),
+    vaccineScheduleId: uuid("vaccine_schedule_id")
+      .notNull()
+      .references(() => vaccineSchedules.id),
+    administeredDate: date("administered_date"),
+    location: varchar("location", { length: 255 }),
+    notes: text("notes"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("vaccination_child_schedule_unique").on(t.childId, t.vaccineScheduleId)],
+);

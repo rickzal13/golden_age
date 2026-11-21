@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Modal } from "../../components/ui/Modal";
 import { changePasswordApi, updateProfileApi } from "../../features/auth/api";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useAuthStore } from "../../features/auth/store";
@@ -29,7 +30,7 @@ export default function ProfilePage() {
 
   // Summary
   const [childrenCount, setChildrenCount] = useState<number | null>(null);
-  const [totalGrowthRecords, setTotalGrowthRecords] = useState<number | null>(null);
+  const [totalGrowthRecords] = useState<number | null>(null);
 
   useEffect(() => {
     getChildrenApi()
@@ -171,37 +172,44 @@ export default function ProfilePage() {
         </div>
 
         {editingName ? (
-          <form onSubmit={handleUpdateProfile} className="mt-4 space-y-3">
-            <div>
-              <label htmlFor="pf-name" className="block text-xs font-medium text-gray-700">
-                Full Name
-              </label>
-              <input
-                id="pf-name"
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-              />
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                disabled={saving || fullName === user.fullName}
-                className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-              >
-                {saving ? "Saving..." : "Save"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditingName(false)}
-                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
+          <Modal title="Edit profile" busy={saving} onClose={() => setEditingName(false)}>
+            {error && (
+              <p role="alert" className="text-sm text-red-600">
+                {error}
+              </p>
+            )}
+            <form onSubmit={handleUpdateProfile} className="mt-4 space-y-3">
+              <div>
+                <label htmlFor="pf-name" className="block text-xs font-medium text-gray-700">
+                  Full Name
+                </label>
+                <input
+                  id="pf-name"
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={saving || fullName === user.fullName}
+                  className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+                >
+                  {saving ? "Saving..." : "Save"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingName(false)}
+                  className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </Modal>
         ) : (
           <div className="mt-3 space-y-2 text-sm">
             <div className="flex justify-between">
@@ -248,90 +256,111 @@ export default function ProfilePage() {
         </div>
 
         {showPasswordSection && (
-          <form onSubmit={handleChangePassword} className="mt-4 space-y-3">
-            <div className="relative">
-              <label htmlFor="pf-current" className="block text-xs font-medium text-gray-700">
-                Current Password
-              </label>
-              <input
-                id="pf-current"
-                type={showCurrent ? "text" : "password"}
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 pr-10 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-              />
-              <button
-                type="button"
-                onClick={() => setShowCurrent(!showCurrent)}
-                className="absolute right-2 top-7 text-xs text-gray-400 hover:text-gray-600"
-                tabIndex={-1}
-              >
-                {showCurrent ? "Hide" : "Show"}
-              </button>
-            </div>
-            <div className="relative">
-              <label htmlFor="pf-new" className="block text-xs font-medium text-gray-700">
-                New Password
-              </label>
-              <input
-                id="pf-new"
-                type={showNew ? "text" : "password"}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 pr-10 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                placeholder="At least 8 characters"
-              />
-              <button
-                type="button"
-                onClick={() => setShowNew(!showNew)}
-                className="absolute right-2 top-7 text-xs text-gray-400 hover:text-gray-600"
-                tabIndex={-1}
-              >
-                {showNew ? "Hide" : "Show"}
-              </button>
-            </div>
-            <div className="relative">
-              <label htmlFor="pf-confirm" className="block text-xs font-medium text-gray-700">
-                Confirm New Password
-              </label>
-              <input
-                id="pf-confirm"
-                type={showConfirm ? "text" : "password"}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 pr-10 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirm(!showConfirm)}
-                className="absolute right-2 top-7 text-xs text-gray-400 hover:text-gray-600"
-                tabIndex={-1}
-              >
-                {showConfirm ? "Hide" : "Show"}
-              </button>
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                disabled={changingPassword || !currentPassword || !newPassword || !confirmPassword}
-                className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-              >
-                {changingPassword ? "Changing..." : "Update Password"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowPasswordSection(false);
-                  setCurrentPassword("");
-                  setNewPassword("");
-                  setConfirmPassword("");
-                }}
-                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
+          <Modal
+            title="Change password"
+            busy={changingPassword}
+            onClose={() => {
+              setShowPasswordSection(false);
+              setCurrentPassword("");
+              setNewPassword("");
+              setConfirmPassword("");
+            }}
+          >
+            {passwordMessage && (
+              <output className="text-sm text-teal-700">{passwordMessage}</output>
+            )}
+            {passwordError && (
+              <p role="alert" className="text-sm text-red-600">
+                {passwordError}
+              </p>
+            )}
+            <form onSubmit={handleChangePassword} className="mt-4 space-y-3">
+              <div className="relative">
+                <label htmlFor="pf-current" className="block text-xs font-medium text-gray-700">
+                  Current Password
+                </label>
+                <input
+                  id="pf-current"
+                  type={showCurrent ? "text" : "password"}
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 pr-10 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrent(!showCurrent)}
+                  className="absolute right-2 top-7 text-xs text-gray-400 hover:text-gray-600"
+                  tabIndex={-1}
+                >
+                  {showCurrent ? "Hide" : "Show"}
+                </button>
+              </div>
+              <div className="relative">
+                <label htmlFor="pf-new" className="block text-xs font-medium text-gray-700">
+                  New Password
+                </label>
+                <input
+                  id="pf-new"
+                  type={showNew ? "text" : "password"}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 pr-10 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  placeholder="At least 8 characters"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNew(!showNew)}
+                  className="absolute right-2 top-7 text-xs text-gray-400 hover:text-gray-600"
+                  tabIndex={-1}
+                >
+                  {showNew ? "Hide" : "Show"}
+                </button>
+              </div>
+              <div className="relative">
+                <label htmlFor="pf-confirm" className="block text-xs font-medium text-gray-700">
+                  Confirm New Password
+                </label>
+                <input
+                  id="pf-confirm"
+                  type={showConfirm ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 pr-10 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm(!showConfirm)}
+                  className="absolute right-2 top-7 text-xs text-gray-400 hover:text-gray-600"
+                  tabIndex={-1}
+                >
+                  {showConfirm ? "Hide" : "Show"}
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={
+                    changingPassword || !currentPassword || !newPassword || !confirmPassword
+                  }
+                  className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+                >
+                  {changingPassword ? "Changing..." : "Update Password"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPasswordSection(false);
+                    setCurrentPassword("");
+                    setNewPassword("");
+                    setConfirmPassword("");
+                  }}
+                  className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </Modal>
         )}
       </div>
 
