@@ -8,6 +8,7 @@ export interface User {
   fullName: string;
   role: UserRole;
   avatarUrl: string | null;
+  phone?: string | null;
   languagePreference: string;
   countryCode: string;
   timezone: string;

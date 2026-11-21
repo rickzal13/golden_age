@@ -1,10 +1,22 @@
+import type { Child } from "@golden-age/shared";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, createContext, useContext, useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { useAuthStore } from "../../features/auth/store";
 import { getChildrenApi } from "../../features/children/api";
-const Context = createContext<ReturnType<typeof useChildrenContext> | null>(null);
-function useChildrenContext() {
+
+export interface ChildrenContextValue {
+  children: Child[];
+  selected: Child | undefined;
+  select: (id: string) => void;
+  loading: boolean;
+  error: boolean;
+  retry: () => void;
+}
+
+const Context = createContext<ChildrenContextValue | null>(null);
+
+function useChildrenContext(): ChildrenContextValue {
   const location = useLocation();
   const userId = useAuthStore((state) => state.user?.id);
   const [chosen, setChosen] = useState("");
@@ -33,7 +45,7 @@ export function ChildProvider({ children }: { children: ReactNode }) {
   const value = useChildrenContext();
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
-export function useSelectedChild() {
+export function useSelectedChild(): ChildrenContextValue {
   const value = useContext(Context);
   if (!value) throw new Error("ChildProvider required");
   return value;

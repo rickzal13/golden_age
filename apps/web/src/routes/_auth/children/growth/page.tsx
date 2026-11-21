@@ -67,7 +67,7 @@ export default function ChildGrowthPage() {
   const resetForm = () => {
     setType(activeTab);
     setValue("");
-    setDate(new Date().toISOString().split("T")[0]);
+    setDate(new Date().toISOString().split("T")[0] ?? "");
     setNotes("");
     setError("");
   };
