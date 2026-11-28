@@ -5,6 +5,7 @@ import { useSelectedChild } from "../../components/layout/ChildContext";
 import { ChildSelector } from "../../components/ui/ChildSelector";
 import { GrowthSummaryCard } from "../../components/ui/GrowthSummaryCard";
 import { Card, VaccinationProgress } from "../../components/ui/VaccinationPrimitives";
+import { VaccinationStatusBadge } from "../../components/ui/VaccinationStatusBadge";
 import { getGrowthSummaryApi } from "../../features/growth/api";
 import { apiClient } from "../../lib/api-client";
 export default function DashboardPage() {
@@ -82,6 +83,7 @@ export default function DashboardPage() {
                   </span>
                 </p>
                 <VaccinationProgress value={vaccines.data.data.summary.progressPercent} />
+                <VaccinationStatusBadge status={vaccines.data.data.nationalStatus} compact />
                 <p className="text-sm text-gray-500">Recording progress includes future doses.</p>
               </>
             ) : (

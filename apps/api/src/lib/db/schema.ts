@@ -162,3 +162,22 @@ export const vaccinationRecords = pgTable(
   },
   (t) => [uniqueIndex("vaccination_child_schedule_unique").on(t.childId, t.vaccineScheduleId)],
 );
+
+export const vaccinationAefiRecords = pgTable(
+  "vaccination_aefi_records",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    vaccinationRecordId: uuid("vaccination_record_id")
+      .notNull()
+      .references(() => vaccinationRecords.id, { onDelete: "cascade" }),
+    symptoms: jsonb("symptoms").$type<string[]>().notNull().default([]),
+    temperatureCelsius: decimal("temperature_c", { precision: 4, scale: 1 }),
+    severity: varchar("severity", { length: 20 }).notNull().default("mild"),
+    onsetHours: integer("onset_hours"),
+    careGiven: text("care_given"),
+    notes: text("notes"),
+    reportedAt: timestamp("reported_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("vaccination_aefi_record_unique").on(t.vaccinationRecordId)],
+);

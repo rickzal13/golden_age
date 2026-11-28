@@ -1,9 +1,16 @@
-import type { VaccinationDose, VaccinationInput, VaccinationOverview } from "@golden-age/shared";
+import type {
+  AefiInput,
+  VaccinationDose,
+  VaccinationInput,
+  VaccinationOverview,
+} from "@golden-age/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { AefiModal } from "../../../components/ui/AefiModal";
 import { ChildSelector } from "../../../components/ui/ChildSelector";
 import { ConfirmationDialog } from "../../../components/ui/ConfirmationDialog";
+import { PrintVaccinationCard } from "../../../components/ui/PrintVaccinationCard";
 import {
   Button,
   Card,
@@ -11,13 +18,27 @@ import {
   Modal,
   VaccinationProgress,
 } from "../../../components/ui/VaccinationPrimitives";
+import { VaccinationStatusBadge } from "../../../components/ui/VaccinationStatusBadge";
 import { apiClient } from "../../../lib/api-client";
+
+const SYMPTOM_LABELS: Record<string, string> = {
+  fever: "Demam",
+  swelling_redness: "Bengkak/kemerahan",
+  excessive_crying: "Menangis berlebihan",
+  vomiting_diarrhea: "Muntah/diare",
+  skin_rash: "Ruam kulit",
+  drowsiness: "Mengantuk/lemas",
+  other: "Lainnya",
+};
+
 export default function VaccinationsPage() {
   const { childId } = useParams();
   const navigate = useNavigate();
   const client = useQueryClient();
   const [editing, setEditing] = useState<VaccinationDose | null>(null);
   const [reset, setReset] = useState<VaccinationDose | null>(null);
+  const [aefiTarget, setAefiTarget] = useState<VaccinationDose | null>(null);
+  const [showPrint, setShowPrint] = useState(false);
   const [message, setMessage] = useState("");
   const key = ["vaccinations", childId];
   const child = useQuery({
@@ -42,6 +63,26 @@ export default function VaccinationsPage() {
       setEditing(null);
       setReset(null);
       setMessage("Catatan imunisasi berhasil disimpan.");
+    },
+  });
+  const aefiMutation = useMutation({
+    mutationFn: ({ recordId, input }: { recordId: string; input: AefiInput }) =>
+      apiClient
+        .post(`api/v1/children/${childId}/vaccinations/${recordId}/aefi`, { json: input })
+        .json(),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: key });
+      setAefiTarget(null);
+      setMessage("Catatan KIPI berhasil disimpan.");
+    },
+  });
+  const aefiDeleteMutation = useMutation({
+    mutationFn: (recordId: string) =>
+      apiClient.delete(`api/v1/children/${childId}/vaccinations/${recordId}/aefi`).json(),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: key });
+      setAefiTarget(null);
+      setMessage("Catatan KIPI berhasil dihapus.");
     },
   });
   const data = query.data?.data;
@@ -72,6 +113,12 @@ export default function VaccinationsPage() {
       {data && !data.available && <Card>Jadwal untuk negara anak belum tersedia.</Card>}
       {data?.available && (
         <>
+          {/* National Status Card — IDL/IBL */}
+          <Card>
+            <h2 className="font-semibold">Status Imunisasi Nasional</h2>
+            <VaccinationStatusBadge status={data.nationalStatus} />
+          </Card>
+
           <Card>
             <h2 className="font-semibold">Progres pencatatan</h2>
             <p>
@@ -84,8 +131,14 @@ export default function VaccinationsPage() {
               medis.
             </p>
           </Card>
+
           <Card>
-            <h2 className="font-semibold">Jadwal rutin bayi–baduta Indonesia</h2>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <h2 className="font-semibold">Jadwal rutin bayi–baduta Indonesia</h2>
+              <Button variant="secondary" onClick={() => setShowPrint(true)}>
+                🖨️ Cetak Kartu Imunisasi
+              </Button>
+            </div>
             <p>
               Hepatitis B-0: jadwal lahir (&lt;24 jam). b-OPV pertama: usia 0–1 bulan. Tanggal
               merupakan acuan pencatatan, bukan rekomendasi imunisasi kejar.
@@ -111,24 +164,56 @@ export default function VaccinationsPage() {
                       </p>
                       {d.location && <p>{d.location}</p>}
                       {d.notes && <p>{d.notes}</p>}
-                      <Button
-                        onClick={() => {
-                          mutation.reset();
-                          setEditing(d);
-                        }}
-                      >
-                        {d.administeredDate ? "Koreksi" : "Catat pemberian"}
-                      </Button>
-                      {d.administeredDate && (
+
+                      {/* AEFI indicator */}
+                      {d.aefi && (
+                        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+                          <p className="text-xs font-semibold text-amber-800">
+                            ⚠ Reaksi KIPI tercatat
+                          </p>
+                          <p className="text-xs text-amber-700">
+                            {d.aefi.symptoms.map((s) => SYMPTOM_LABELS[s] ?? s).join(", ")}
+                            {d.aefi.temperatureCelsius ? ` • ${d.aefi.temperatureCelsius}°C` : ""}
+                            {d.aefi.severity !== "mild"
+                              ? ` • ${d.aefi.severity === "severe" ? "Berat" : "Sedang"}`
+                              : ""}
+                          </p>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap gap-2">
                         <Button
                           onClick={() => {
                             mutation.reset();
-                            setReset(d);
+                            setEditing(d);
                           }}
                         >
-                          Batalkan pencatatan
+                          {d.administeredDate ? "Koreksi" : "Catat pemberian"}
                         </Button>
-                      )}
+                        {d.administeredDate && (
+                          <>
+                            <Button
+                              variant="secondary"
+                              onClick={() => {
+                                aefiMutation.reset();
+                                aefiDeleteMutation.reset();
+                                setAefiTarget(d);
+                              }}
+                            >
+                              {d.aefi ? "Edit Reaksi KIPI" : "Catat Reaksi (KIPI)"}
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              onClick={() => {
+                                mutation.reset();
+                                setReset(d);
+                              }}
+                            >
+                              Batalkan pencatatan
+                            </Button>
+                          </>
+                        )}
+                      </div>
                     </article>
                   ))}
               </section>
@@ -200,6 +285,21 @@ export default function VaccinationsPage() {
           </form>
         </Modal>
       )}
+      {aefiTarget && (
+        <AefiModal
+          vaccineName={aefiTarget.vaccineName}
+          doseNumber={aefiTarget.doseNumber}
+          existing={aefiTarget.aefi}
+          busy={aefiMutation.isPending || aefiDeleteMutation.isPending}
+          onSave={(input) => aefiMutation.mutate({ recordId: aefiTarget.id, input })}
+          onDelete={aefiTarget.aefi ? () => aefiDeleteMutation.mutate(aefiTarget.id) : undefined}
+          onClose={() => {
+            if (!aefiMutation.isPending && !aefiDeleteMutation.isPending) {
+              setAefiTarget(null);
+            }
+          }}
+        />
+      )}
       <ConfirmationDialog
         open={!!reset}
         title="Batalkan pencatatan?"
@@ -214,6 +314,15 @@ export default function VaccinationsPage() {
           if (reset) mutation.mutate({ id: reset.id, input: { administeredDate: null } });
         }}
       />
+      {showPrint && data && child.data && (
+        <PrintVaccinationCard
+          childName={child.data.data.name}
+          dateOfBirth={child.data.data.dateOfBirth}
+          doses={data.doses}
+          nationalStatus={data.nationalStatus}
+          onClose={() => setShowPrint(false)}
+        />
+      )}
     </div>
   );
 }
