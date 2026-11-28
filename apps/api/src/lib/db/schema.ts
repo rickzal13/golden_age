@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   decimal,
   integer,
@@ -181,3 +182,41 @@ export const vaccinationAefiRecords = pgTable(
   },
   (t) => [uniqueIndex("vaccination_aefi_record_unique").on(t.vaccinationRecordId)],
 );
+
+// ── Developmental Milestones ──
+
+export const developmentalMilestones = pgTable("developmental_milestones", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  code: text("code").notNull().unique(),
+  ageRange: text("age_range").notNull(),
+  ageStartMonths: integer("age_start_months").notNull(),
+  ageEndMonths: integer("age_end_months").notNull(),
+  domain: text("domain").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  orderIndex: integer("order_index").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const childMilestoneRecords = pgTable(
+  "child_milestone_records",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    childId: uuid("child_id")
+      .notNull()
+      .references(() => children.id, { onDelete: "cascade" }),
+    milestoneId: uuid("milestone_id")
+      .notNull()
+      .references(() => developmentalMilestones.id, { onDelete: "cascade" }),
+    achieved: boolean("achieved").notNull().default(false),
+    achievedDate: date("achieved_date"),
+    notes: text("notes"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("child_milestone_record_unique").on(t.childId, t.milestoneId)],
+);
+

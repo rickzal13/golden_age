@@ -11,9 +11,11 @@ import ChildDetailPage from "./routes/_auth/children/$childId";
 import GrowthChartPage from "./routes/_auth/children/growth/chart";
 import ChildGrowthPage from "./routes/_auth/children/growth/page";
 import ChildrenListPage from "./routes/_auth/children/list";
+import MilestonesPage from "./routes/_auth/children/milestones";
 import AddChildPage from "./routes/_auth/children/new";
 import VaccinationsPage from "./routes/_auth/children/vaccinations";
 import DashboardPage from "./routes/_auth/dashboard";
+import MilestonesEntry from "./routes/_auth/milestones-entry";
 import ProfilePage from "./routes/_auth/profile";
 import VaccinationsEntry from "./routes/_auth/vaccinations-entry";
 import ForgotPasswordPage from "./routes/_public/forgot-password";
@@ -68,11 +70,13 @@ export function App() {
             {/* Authenticated routes — wrapped in AppShell layout */}
             <Route element={<AuthLayout />}>
               <Route path="/vaccinations" element={<VaccinationsEntry />} />
+              <Route path="/milestones" element={<MilestonesEntry />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/children" element={<ChildrenListPage />} />
               <Route path="/children/new" element={<AddChildPage />} />
               <Route path="/children/:childId/vaccinations" element={<VaccinationsPage />} />
+              <Route path="/children/:childId/milestones" element={<MilestonesPage />} />
               <Route path="/children/:childId" element={<ChildDetailPage />} />
               <Route path="/children/:childId/growth" element={<ChildGrowthPage />} />
               <Route

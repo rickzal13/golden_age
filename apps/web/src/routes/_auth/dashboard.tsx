@@ -1,4 +1,4 @@
-import type { VaccinationOverview } from "@golden-age/shared";
+import type { MilestonesOverview, VaccinationOverview } from "@golden-age/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { useSelectedChild } from "../../components/layout/ChildContext";
@@ -21,6 +21,12 @@ export default function DashboardPage() {
     enabled: !!id,
     queryFn: () =>
       apiClient.get(`api/v1/children/${id}/vaccinations`).json<{ data: VaccinationOverview }>(),
+  });
+  const milestones = useQuery({
+    queryKey: ["milestones", id],
+    enabled: !!id,
+    queryFn: () =>
+      apiClient.get(`api/v1/children/${id}/milestones`).json<{ data: MilestonesOverview }>(),
   });
   return (
     <div className="mx-auto max-w-6xl space-y-8 p-8">
@@ -94,11 +100,44 @@ export default function DashboardPage() {
             </Link>
           </Card>
           <Card>
+            <h2 className="text-lg font-semibold">Developmental milestones</h2>
+            {milestones.isPending ? (
+              <p>Loading milestones…</p>
+            ) : milestones.isError ? (
+              <button type="button" onClick={() => void milestones.refetch()}>
+                Unable to load milestones. Retry
+              </button>
+            ) : milestones.data?.data ? (
+              <>
+                <p className="text-3xl font-semibold text-teal-800">
+                  {milestones.data.data.summary.totalAchieved}
+                  <span className="text-base text-gray-500">
+                    {" "}
+                    / {milestones.data.data.summary.totalMilestones} milestones achieved
+                  </span>
+                </p>
+                <VaccinationProgress value={milestones.data.data.summary.overallPercentage} />
+                <p className="text-sm text-gray-500">
+                  Current age range:{" "}
+                  <span className="font-semibold text-teal-700">
+                    {milestones.data.data.ageGroups.find((g) => g.isCurrentAge)?.label ?? ""}
+                  </span>
+                </p>
+              </>
+            ) : (
+              <p>No milestone data available.</p>
+            )}
+            <Link className="block text-teal-700" to={`/children/${id}/milestones`}>
+              Manage milestones →
+            </Link>
+          </Card>
+          <Card>
             <h2 className="text-lg font-semibold">Quick actions</h2>
             <div className="flex flex-wrap gap-8 text-teal-700">
               <Link to={`/children/${id}`}>Child profile →</Link>
               <Link to={`/children/${id}/growth?add=true`}>Record growth →</Link>
               <Link to={`/children/${id}/vaccinations`}>Record vaccination →</Link>
+              <Link to={`/children/${id}/milestones`}>Track milestones →</Link>
             </div>
           </Card>
         </div>

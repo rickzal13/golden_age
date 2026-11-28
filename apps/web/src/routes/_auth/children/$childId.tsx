@@ -251,6 +251,9 @@ export default function ChildDetailPage() {
                   <Link to={`/children/${childId}/vaccinations`} className="block text-teal-600">
                     Imunisasi
                   </Link>
+                  <Link to={`/children/${childId}/milestones`} className="block text-teal-600">
+                    Milestone Perkembangan
+                  </Link>
                   <Link
                     to={`/children/${childId}/growth?add=true`}
                     className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
