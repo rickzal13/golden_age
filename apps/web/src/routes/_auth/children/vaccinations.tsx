@@ -21,6 +21,18 @@ import {
 import { VaccinationStatusBadge } from "../../../components/ui/VaccinationStatusBadge";
 import { apiClient } from "../../../lib/api-client";
 
+/** Deskripsi lengkap vaksin berdasarkan nama kode (vaccineName dari DB) */
+const VACCINE_DESCRIPTIONS: Record<string, string> = {
+  "Hepatitis B-0": "Hepatitis B — dosis lahir (diberikan dalam 24 jam pertama)",
+  "BCG": "Bacillus Calmette-Guérin — perlindungan terhadap tuberkulosis (TBC) berat",
+  "b-OPV": "Polio Oral Bivalen — melindungi dari virus polio tipe 1 dan 3",
+  "DPT-HB-Hib": "Difteri, Pertusis, Tetanus, Hepatitis B, Haemophilus influenzae tipe b",
+  "PCV": "Pneumococcal Conjugate Vaccine — melindungi dari infeksi pneumokokus (radang paru)",
+  "RV": "Rotavirus Vaccine — mencegah diare berat akibat rotavirus",
+  "IPV": "Inactivated Polio Vaccine — melengkapi perlindungan polio (suntikan)",
+  "Campak Rubela (MR)": "Campak dan Rubela (German Measles) — Measles & Rubella Vaccine",
+};
+
 const SYMPTOM_LABELS: Record<string, string> = {
   fever: "Demam",
   swelling_redness: "Bengkak/kemerahan",
@@ -151,9 +163,16 @@ export default function VaccinationsPage() {
                   .filter((d) => d.ageMonths === age)
                   .map((d) => (
                     <article key={d.id} className="space-y-2 border-b border-gray-100 pb-4">
-                      <h4>
-                        {d.vaccineName} — dosis {d.doseNumber}
-                      </h4>
+                      <div>
+                        <h4 className="font-medium text-gray-900">
+                          {d.vaccineName} — dosis {d.doseNumber}
+                        </h4>
+                        {VACCINE_DESCRIPTIONS[d.vaccineName] && (
+                          <p className="mt-0.5 text-sm text-gray-500">
+                            {VACCINE_DESCRIPTIONS[d.vaccineName]}
+                          </p>
+                        )}
+                      </div>
                       <p>Jadwal: {d.dueDate}</p>
                       <p>
                         {d.status === "completed"
