@@ -51,6 +51,7 @@ export default function KpspPage() {
   const kpspQuery = useQuery({
     queryKey,
     queryFn: () => apiClient.get(`api/v1/children/${childId}/kpsp`).json<{ data: KpspOverview }>(),
+    refetchOnMount: "always",
   });
 
   const submitMutation = useMutation({

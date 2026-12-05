@@ -6,6 +6,7 @@ const items = [
   { label: "Dashboard", path: "/dashboard", icon: "◫" },
   { label: "My Children", path: "/children", icon: "♡" },
   { label: "Milestones", path: "/milestones", icon: "★" },
+  { label: "KPSP Screening", path: "/kpsp", icon: "✓" },
   { label: "Vaccinations", path: "/vaccinations", icon: "✚" },
   { label: "Profile", path: "/profile", icon: "◉" },
 ];
@@ -20,11 +21,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [pathname]);
   const active = pathname.includes("/vaccinations")
     ? "/vaccinations"
-    : pathname.includes("/milestones")
-      ? "/milestones"
-      : pathname.startsWith("/children")
-        ? "/children"
-        : pathname;
+    : pathname.includes("/kpsp")
+      ? "/kpsp"
+      : pathname.includes("/milestones")
+        ? "/milestones"
+        : pathname.startsWith("/children")
+          ? "/children"
+          : pathname;
   const navigation = (
     <div className="flex h-full flex-col gap-8 bg-teal-900 p-8 text-white">
       <Link to="/dashboard" className="text-2xl font-bold">

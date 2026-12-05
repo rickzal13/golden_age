@@ -16,6 +16,7 @@ import MilestonesPage from "./routes/_auth/children/milestones";
 import AddChildPage from "./routes/_auth/children/new";
 import VaccinationsPage from "./routes/_auth/children/vaccinations";
 import DashboardPage from "./routes/_auth/dashboard";
+import KpspEntry from "./routes/_auth/kpsp-entry";
 import MilestonesEntry from "./routes/_auth/milestones-entry";
 import ProfilePage from "./routes/_auth/profile";
 import VaccinationsEntry from "./routes/_auth/vaccinations-entry";
@@ -72,6 +73,7 @@ export function App() {
             <Route element={<AuthLayout />}>
               <Route path="/vaccinations" element={<VaccinationsEntry />} />
               <Route path="/milestones" element={<MilestonesEntry />} />
+              <Route path="/kpsp" element={<KpspEntry />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/children" element={<ChildrenListPage />} />

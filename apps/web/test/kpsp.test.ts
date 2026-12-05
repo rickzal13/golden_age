@@ -17,6 +17,7 @@ const { MemoryRouter, Route, Routes } = await import("react-router");
 const { ChildProvider } = await import("../src/components/layout/ChildContext");
 const { KpspStatusBadge } = await import("../src/components/ui/KpspStatusBadge");
 const { default: KpspPage } = await import("../src/routes/_auth/children/kpsp");
+const { default: KpspEntry } = await import("../src/routes/_auth/kpsp-entry");
 
 const originalFetch = globalThis.fetch;
 
@@ -128,4 +129,22 @@ it("renders KPSP questionnaire, red flags, and switches to stimulation tab", asy
 
   fireEvent.click(view.getByText(/Panduan Stimulasi/));
   expect(view.getByText("Bermain Merangkak")).toBeTruthy();
+});
+
+it("redirects /kpsp entry to selected child or offers Add Child when empty", async () => {
+  globalThis.fetch = Object.assign(async () => Response.json({ data: [] }), {
+    preconnect: originalFetch.preconnect,
+  });
+
+  const view = render(
+    h(
+      QueryClientProvider,
+      { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+      h(MemoryRouter, null, h(ChildProvider, null, h(KpspEntry))),
+    ),
+  );
+
+  await waitFor(() =>
+    expect(view.getByText("Add Child →").getAttribute("href")).toBe("/children/new"),
+  );
 });

@@ -64,8 +64,9 @@ export default function MilestonesPage() {
       apiClient
         .patch(`api/v1/children/${childId}/milestones/${milestoneId}`, { json: input })
         .json<{ data: MilestonesOverview }>(),
-    onSuccess: (res) => {
+    onSuccess: async (res) => {
       client.setQueryData(key, res);
+      await client.invalidateQueries({ queryKey: ["kpsp", childId] });
       setEditingMilestone(null);
       setFeedback("Pencatatan milestone berhasil disimpan.");
     },
@@ -141,14 +142,22 @@ export default function MilestonesPage() {
           {/* Card 1: Ringkasan & Progres Perkembangan */}
           <Card>
             <div className="space-y-4">
-              <div>
-                <h2 className="text-base font-semibold text-gray-900">
-                  Ringkasan Capaian Tumbuh Kembang
-                </h2>
-                <p className="mt-1 text-sm text-gray-600">
-                  {data.summary.totalAchieved} dari {data.summary.totalMilestones} kemampuan
-                  tercapai ({data.summary.overallPercentage}%)
-                </p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-gray-900">
+                    Ringkasan Capaian Tumbuh Kembang
+                  </h2>
+                  <p className="mt-1 text-sm text-gray-600">
+                    {data.summary.totalAchieved} dari {data.summary.totalMilestones} kemampuan
+                    tercapai ({data.summary.overallPercentage}%)
+                  </p>
+                </div>
+                <Link
+                  to={`/children/${childId}/kpsp`}
+                  className="inline-flex items-center rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                >
+                  Skrining KPSP &amp; Red Flags &rarr;
+                </Link>
               </div>
 
               {/* 4 Domain Progress Meters */}
