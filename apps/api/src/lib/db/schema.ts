@@ -220,3 +220,35 @@ export const childMilestoneRecords = pgTable(
   (t) => [uniqueIndex("child_milestone_record_unique").on(t.childId, t.milestoneId)],
 );
 
+// ── KPSP Developmental Screening ──
+
+export const kpspQuestions = pgTable(
+  "kpsp_questions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    ageMonths: integer("age_months").notNull(),
+    questionNumber: integer("question_number").notNull(),
+    domain: text("domain").notNull(),
+    questionText: text("question_text").notNull(),
+    instructionText: text("instruction_text"),
+  },
+  (t) => [uniqueIndex("kpsp_question_age_num_unique").on(t.ageMonths, t.questionNumber)],
+);
+
+export const kpspScreenings = pgTable("kpsp_screenings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  childId: uuid("child_id")
+    .notNull()
+    .references(() => children.id, { onDelete: "cascade" }),
+  ageMonths: integer("age_months").notNull(),
+  screeningDate: date("screening_date").notNull(),
+  answers: jsonb("answers").$type<boolean[]>().notNull(),
+  yesCount: integer("yes_count").notNull(),
+  totalQuestions: integer("total_questions").notNull(),
+  interpretation: varchar("interpretation", { length: 20 }).notNull(),
+  notes: text("notes"),
+  createdBy: uuid("created_by")
+    .notNull()
+    .references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

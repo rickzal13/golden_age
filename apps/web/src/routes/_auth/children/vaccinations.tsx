@@ -24,12 +24,12 @@ import { apiClient } from "../../../lib/api-client";
 /** Deskripsi lengkap vaksin berdasarkan nama kode (vaccineName dari DB) */
 const VACCINE_DESCRIPTIONS: Record<string, string> = {
   "Hepatitis B-0": "Hepatitis B — dosis lahir (diberikan dalam 24 jam pertama)",
-  "BCG": "Bacillus Calmette-Guérin — perlindungan terhadap tuberkulosis (TBC) berat",
+  BCG: "Bacillus Calmette-Guérin — perlindungan terhadap tuberkulosis (TBC) berat",
   "b-OPV": "Polio Oral Bivalen — melindungi dari virus polio tipe 1 dan 3",
   "DPT-HB-Hib": "Difteri, Pertusis, Tetanus, Hepatitis B, Haemophilus influenzae tipe b",
-  "PCV": "Pneumococcal Conjugate Vaccine — melindungi dari infeksi pneumokokus (radang paru)",
-  "RV": "Rotavirus Vaccine — mencegah diare berat akibat rotavirus",
-  "IPV": "Inactivated Polio Vaccine — melengkapi perlindungan polio (suntikan)",
+  PCV: "Pneumococcal Conjugate Vaccine — melindungi dari infeksi pneumokokus (radang paru)",
+  RV: "Rotavirus Vaccine — mencegah diare berat akibat rotavirus",
+  IPV: "Inactivated Polio Vaccine — melengkapi perlindungan polio (suntikan)",
   "Campak Rubela (MR)": "Campak dan Rubela (German Measles) — Measles & Rubella Vaccine",
 };
 

@@ -10,6 +10,7 @@ import { queryClient } from "./lib/query-client";
 import ChildDetailPage from "./routes/_auth/children/$childId";
 import GrowthChartPage from "./routes/_auth/children/growth/chart";
 import ChildGrowthPage from "./routes/_auth/children/growth/page";
+import KpspPage from "./routes/_auth/children/kpsp";
 import ChildrenListPage from "./routes/_auth/children/list";
 import MilestonesPage from "./routes/_auth/children/milestones";
 import AddChildPage from "./routes/_auth/children/new";
@@ -77,6 +78,7 @@ export function App() {
               <Route path="/children/new" element={<AddChildPage />} />
               <Route path="/children/:childId/vaccinations" element={<VaccinationsPage />} />
               <Route path="/children/:childId/milestones" element={<MilestonesPage />} />
+              <Route path="/children/:childId/kpsp" element={<KpspPage />} />
               <Route path="/children/:childId" element={<ChildDetailPage />} />
               <Route path="/children/:childId/growth" element={<ChildGrowthPage />} />
               <Route

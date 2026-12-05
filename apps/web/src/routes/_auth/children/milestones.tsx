@@ -88,12 +88,15 @@ export default function MilestonesPage() {
 
       {/* Header */}
       <header className="space-y-1">
-        <Link
-          to={`/children/${childId}`}
-          className="text-xs font-medium text-teal-700 hover:underline"
-        >
-          &larr; Kembali ke profil anak
-        </Link>
+        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-teal-700">
+          <Link to={`/children/${childId}`} className="hover:underline">
+            &larr; Kembali ke profil anak
+          </Link>
+          <span className="text-gray-300">|</span>
+          <Link to={`/children/${childId}/kpsp`} className="hover:underline">
+            Skrining KPSP &amp; Red Flags &rarr;
+          </Link>
+        </div>
         <h1 className="text-2xl font-bold text-gray-900">
           Milestone Perkembangan — {child?.name ?? "Memuat anak…"}
         </h1>
