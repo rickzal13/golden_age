@@ -9,6 +9,7 @@ import { filesRoutes } from "./modules/files/files.routes";
 import { growthRoutes } from "./modules/growth/growth.routes";
 import { kpspRoutes } from "./modules/kpsp/kpsp.routes";
 import { milestoneRoutes } from "./modules/milestones/milestones.routes";
+import { nutritionRoutes } from "./modules/nutrition/nutrition.routes";
 import { usersRoutes } from "./modules/users/users.routes";
 import { vaccinationRoutes } from "./modules/vaccinations/vaccinations.routes";
 
@@ -66,6 +67,7 @@ export function createApp(env: Env) {
   app.route("/api/v1", vaccinationRoutes);
   app.route("/api/v1", milestoneRoutes);
   app.route("/api/v1", kpspRoutes);
+  app.route("/api/v1", nutritionRoutes);
 
   return app;
 }

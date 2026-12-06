@@ -138,6 +138,7 @@ export default function DashboardPage() {
               <Link to={`/children/${id}/growth?add=true`}>Record growth →</Link>
               <Link to={`/children/${id}/vaccinations`}>Record vaccination →</Link>
               <Link to={`/children/${id}/milestones`}>Track milestones →</Link>
+              <Link to={`/children/${id}/nutrition`}>Track nutrition →</Link>
             </div>
           </Card>
         </div>

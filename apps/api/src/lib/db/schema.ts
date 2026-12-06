@@ -252,3 +252,31 @@ export const kpspScreenings = pgTable("kpsp_screenings", {
     .references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ── Nutrition & MPASI Logs ──
+
+export const nutritionLogs = pgTable("nutrition_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  childId: uuid("child_id")
+    .notNull()
+    .references(() => children.id, { onDelete: "cascade" }),
+  logDate: date("log_date").notNull(),
+  loggedAt: varchar("logged_at", { length: 5 }).notNull().default("08:00"),
+  feedingType: varchar("feeding_type", { length: 20 }).notNull(),
+  mealSlot: varchar("meal_slot", { length: 20 }),
+  foodName: varchar("food_name", { length: 255 }),
+  texture: varchar("texture", { length: 20 }),
+  portion: varchar("portion", { length: 20 }),
+  foodGroups: jsonb("food_groups").$type<string[]>().notNull().default([]),
+  volumeMl: integer("volume_ml"),
+  durationMinutes: integer("duration_minutes"),
+  breastSide: varchar("breast_side", { length: 10 }),
+  hasReaction: boolean("has_reaction").notNull().default(false),
+  reactionNotes: varchar("reaction_notes", { length: 500 }),
+  notes: text("notes"),
+  createdBy: uuid("created_by")
+    .notNull()
+    .references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
