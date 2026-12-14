@@ -280,3 +280,30 @@ export const nutritionLogs = pgTable("nutrition_logs", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ── Medical History ──
+
+export const medicalRecords = pgTable("medical_records", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  childId: uuid("child_id")
+    .notNull()
+    .references(() => children.id, { onDelete: "cascade" }),
+  recordType: varchar("record_type", { length: 30 }).notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  recordDate: date("record_date").notNull(),
+  endDate: date("end_date"),
+  severity: varchar("severity", { length: 20 }).notNull().default("mild"),
+  allergyStatus: varchar("allergy_status", { length: 20 }),
+  symptoms: text("symptoms"),
+  diagnosis: varchar("diagnosis", { length: 255 }),
+  treatment: text("treatment"),
+  doctorName: varchar("doctor_name", { length: 255 }),
+  facilityName: varchar("facility_name", { length: 255 }),
+  followUpDate: date("follow_up_date"),
+  notes: text("notes"),
+  createdBy: uuid("created_by")
+    .notNull()
+    .references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
