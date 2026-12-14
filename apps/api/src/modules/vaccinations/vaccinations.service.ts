@@ -16,7 +16,7 @@ import { vaccinationAefiRecords, vaccinationRecords, vaccineSchedules } from "..
 import { NotFoundError, ValidationError } from "../../lib/errors";
 import { getChild } from "../children/children.service";
 
-export const scheduleVersion = "ID-KMK1098-2024-v1";
+export const scheduleVersion = "ID-IDAI-2024-v1";
 
 export async function generateVaccinations(
   db: Pick<ReturnType<typeof getDb>, "select" | "insert">,

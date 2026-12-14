@@ -73,14 +73,14 @@ export interface VaccinationDose {
 }
 
 export interface NationalVaccinationStatus {
-  idlCompleted: boolean;
-  idlCompletedCount: number;
-  idlTotalCount: number;
-  idlMissingDoses: string[];
-  iblCompleted: boolean;
-  iblCompletedCount: number;
-  iblTotalCount: number;
-  iblMissingDoses: string[];
+  primaryCompleted: boolean;
+  primaryCompletedCount: number;
+  primaryTotalCount: number;
+  primaryMissingDoses: string[];
+  boosterCompleted: boolean;
+  boosterCompletedCount: number;
+  boosterTotalCount: number;
+  boosterMissingDoses: string[];
 }
 
 export interface VaccinationOverview {
@@ -116,31 +116,37 @@ export function vaccinationProgress(doses: { administeredDate: string | null }[]
   };
 }
 
-// Indonesian National Criteria (Kemenkes RI KMK No. 1098/2024)
-export const IDL_TARGETS: { name: string; dose: number }[] = [
-  { name: "Hepatitis B-0", dose: 1 },
+// IDAI recommended schedule (Jadwal Imunisasi Anak 2024)
+export const PRIMARY_TARGETS: { name: string; dose: number }[] = [
+  { name: "Hepatitis B", dose: 1 },
   { name: "BCG", dose: 1 },
   { name: "b-OPV", dose: 1 },
   { name: "b-OPV", dose: 2 },
   { name: "b-OPV", dose: 3 },
   { name: "b-OPV", dose: 4 },
+  { name: "IPV", dose: 1 },
   { name: "DPT-HB-Hib", dose: 1 },
   { name: "DPT-HB-Hib", dose: 2 },
   { name: "DPT-HB-Hib", dose: 3 },
   { name: "PCV", dose: 1 },
   { name: "PCV", dose: 2 },
-  { name: "RV", dose: 1 },
-  { name: "RV", dose: 2 },
-  { name: "RV", dose: 3 },
-  { name: "IPV", dose: 1 },
-  { name: "Campak Rubela (MR)", dose: 1 },
+  { name: "Rotavirus", dose: 1 },
+  { name: "Rotavirus", dose: 2 },
+  { name: "Rotavirus", dose: 3 },
+  { name: "Influenza", dose: 1 },
+  { name: "Influenza", dose: 2 },
+  { name: "MR/MMR", dose: 1 },
+  { name: "JE", dose: 1 },
+  { name: "Varicella", dose: 1 },
+  { name: "Hepatitis A", dose: 1 },
 ];
 
-export const IBL_BOOSTER_TARGETS: { name: string; dose: number }[] = [
+export const BOOSTER_TARGETS: { name: string; dose: number }[] = [
   { name: "DPT-HB-Hib", dose: 4 },
   { name: "PCV", dose: 3 },
-  { name: "IPV", dose: 2 },
-  { name: "Campak Rubela (MR)", dose: 2 },
+  { name: "MMR", dose: 1 },
+  { name: "Varicella", dose: 2 },
+  { name: "Hepatitis A", dose: 2 },
 ];
 
 export function calculateNationalStatus(
@@ -152,39 +158,39 @@ export function calculateNationalStatus(
       .map((d) => `${d.vaccineName}:${d.doseNumber}`),
   );
 
-  const idlMissing: string[] = [];
-  for (const t of IDL_TARGETS) {
+  const primaryMissing: string[] = [];
+  for (const t of PRIMARY_TARGETS) {
     const key = `${t.name}:${t.dose}`;
     if (!completedSet.has(key)) {
-      idlMissing.push(`${t.name} (dosis ${t.dose})`);
+      primaryMissing.push(`${t.name} (dosis ${t.dose})`);
     }
   }
 
-  const iblBoosterMissing: string[] = [];
-  for (const t of IBL_BOOSTER_TARGETS) {
+  const boosterMissing: string[] = [];
+  for (const t of BOOSTER_TARGETS) {
     const key = `${t.name}:${t.dose}`;
     if (!completedSet.has(key)) {
-      iblBoosterMissing.push(`${t.name} (dosis ${t.dose})`);
+      boosterMissing.push(`${t.name} (dosis ${t.dose})`);
     }
   }
 
-  const idlTotalCount = IDL_TARGETS.length;
-  const idlCompletedCount = idlTotalCount - idlMissing.length;
-  const idlCompleted = idlMissing.length === 0;
+  const primaryTotalCount = PRIMARY_TARGETS.length;
+  const primaryCompletedCount = primaryTotalCount - primaryMissing.length;
+  const primaryCompleted = primaryMissing.length === 0;
 
-  const iblTotalCount = IDL_TARGETS.length + IBL_BOOSTER_TARGETS.length;
-  const iblMissingDoses = [...idlMissing, ...iblBoosterMissing];
-  const iblCompletedCount = iblTotalCount - iblMissingDoses.length;
-  const iblCompleted = iblMissingDoses.length === 0;
+  const boosterTotalCount = PRIMARY_TARGETS.length + BOOSTER_TARGETS.length;
+  const boosterMissingDoses = [...primaryMissing, ...boosterMissing];
+  const boosterCompletedCount = boosterTotalCount - boosterMissingDoses.length;
+  const boosterCompleted = boosterMissingDoses.length === 0;
 
   return {
-    idlCompleted,
-    idlCompletedCount,
-    idlTotalCount,
-    idlMissingDoses: idlMissing,
-    iblCompleted,
-    iblCompletedCount,
-    iblTotalCount,
-    iblMissingDoses,
+    primaryCompleted,
+    primaryCompletedCount,
+    primaryTotalCount,
+    primaryMissingDoses: primaryMissing,
+    boosterCompleted,
+    boosterCompletedCount,
+    boosterTotalCount,
+    boosterMissingDoses,
   };
 }

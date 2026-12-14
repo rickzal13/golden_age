@@ -23,14 +23,19 @@ import { apiClient } from "../../../lib/api-client";
 
 /** Deskripsi lengkap vaksin berdasarkan nama kode (vaccineName dari DB) */
 const VACCINE_DESCRIPTIONS: Record<string, string> = {
-  "Hepatitis B-0": "Hepatitis B — dosis lahir (diberikan dalam 24 jam pertama)",
+  "Hepatitis B": "Hepatitis B — dosis lahir (diberikan dalam 24 jam pertama)",
   BCG: "Bacillus Calmette-Guérin — perlindungan terhadap tuberkulosis (TBC) berat",
   "b-OPV": "Polio Oral Bivalen — melindungi dari virus polio tipe 1 dan 3",
+  IPV: "Inactivated Polio Vaccine — melengkapi perlindungan polio (suntikan)",
   "DPT-HB-Hib": "Difteri, Pertusis, Tetanus, Hepatitis B, Haemophilus influenzae tipe b",
   PCV: "Pneumococcal Conjugate Vaccine — melindungi dari infeksi pneumokokus (radang paru)",
-  RV: "Rotavirus Vaccine — mencegah diare berat akibat rotavirus",
-  IPV: "Inactivated Polio Vaccine — melengkapi perlindungan polio (suntikan)",
-  "Campak Rubela (MR)": "Campak dan Rubela (German Measles) — Measles & Rubella Vaccine",
+  Rotavirus: "Rotavirus Vaccine — mencegah diare berat akibat rotavirus",
+  Influenza: "Influenza — mencegah flu, diberikan tahunan (2 dosis awal untuk anak <9 tahun)",
+  "MR/MMR": "Campak, Rubela (dan Gondongan bila MMR) — dosis pertama",
+  MMR: "Measles, Mumps, Rubella — penguat campak/gondongan/rubela",
+  JE: "Japanese Encephalitis — mencegah radang otak akibat virus JE (daerah endemis)",
+  Varicella: "Varicella — mencegah cacar air (varisela)",
+  "Hepatitis A": "Hepatitis A — mencegah hepatitis A",
 };
 
 const SYMPTOM_LABELS: Record<string, string> = {
@@ -125,9 +130,9 @@ export default function VaccinationsPage() {
       {data && !data.available && <Card>Jadwal untuk negara anak belum tersedia.</Card>}
       {data?.available && (
         <>
-          {/* National Status Card — IDL/IBL */}
+          {/* National Status Card */}
           <Card>
-            <h2 className="font-semibold">Status Imunisasi Nasional</h2>
+            <h2 className="font-semibold">Status Imunisasi (IDAI)</h2>
             <VaccinationStatusBadge status={data.nationalStatus} />
           </Card>
 
@@ -146,14 +151,14 @@ export default function VaccinationsPage() {
 
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <h2 className="font-semibold">Jadwal rutin bayi–baduta Indonesia</h2>
+              <h2 className="font-semibold">Jadwal imunisasi IDAI (0–18 bulan)</h2>
               <Button variant="secondary" onClick={() => setShowPrint(true)}>
                 🖨️ Cetak Kartu Imunisasi
               </Button>
             </div>
             <p>
-              Hepatitis B-0: jadwal lahir (&lt;24 jam). b-OPV pertama: usia 0–1 bulan. Tanggal
-              merupakan acuan pencatatan, bukan rekomendasi imunisasi kejar.
+              Hepatitis B: dosis lahir (&lt;24 jam). Tanggal merupakan acuan pencatatan, bukan
+              rekomendasi imunisasi kejar.
             </p>
             {!data.doses.length && <p>Jadwal belum disiapkan. Hubungi pengelola aplikasi.</p>}
             {[...new Set(data.doses.map((d) => d.ageMonths))].map((age) => (

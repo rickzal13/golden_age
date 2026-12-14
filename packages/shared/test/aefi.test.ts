@@ -2,8 +2,8 @@ import { describe, expect, it } from "bun:test";
 import {
   aefiInput,
   calculateNationalStatus,
-  IDL_TARGETS,
-  IBL_BOOSTER_TARGETS,
+  PRIMARY_TARGETS,
+  BOOSTER_TARGETS,
 } from "../src/vaccinations";
 
 describe("Phase 5b - AEFI & National Status", () => {
@@ -43,53 +43,53 @@ describe("Phase 5b - AEFI & National Status", () => {
     }
   });
 
-  it("calculates IDL and IBL national vaccination status accurately", () => {
+  it("calculates primary and booster national vaccination status accurately", () => {
     // Case 1: Empty doses
     const emptyStatus = calculateNationalStatus([]);
-    expect(emptyStatus.idlCompleted).toBe(false);
-    expect(emptyStatus.idlCompletedCount).toBe(0);
-    expect(emptyStatus.idlTotalCount).toBe(16);
-    expect(emptyStatus.iblCompleted).toBe(false);
-    expect(emptyStatus.iblCompletedCount).toBe(0);
-    expect(emptyStatus.iblTotalCount).toBe(20);
+    expect(emptyStatus.primaryCompleted).toBe(false);
+    expect(emptyStatus.primaryCompletedCount).toBe(0);
+    expect(emptyStatus.primaryTotalCount).toBe(21);
+    expect(emptyStatus.boosterCompleted).toBe(false);
+    expect(emptyStatus.boosterCompletedCount).toBe(0);
+    expect(emptyStatus.boosterTotalCount).toBe(26);
 
-    // Case 2: Partial IDL
+    // Case 2: Partial primary
     const partialDoses = [
-      { vaccineName: "Hepatitis B-0", doseNumber: 1, administeredDate: "2026-01-01" },
+      { vaccineName: "Hepatitis B", doseNumber: 1, administeredDate: "2026-01-01" },
       { vaccineName: "BCG", doseNumber: 1, administeredDate: "2026-01-15" },
     ];
     const partialStatus = calculateNationalStatus(partialDoses);
-    expect(partialStatus.idlCompleted).toBe(false);
-    expect(partialStatus.idlCompletedCount).toBe(2);
-    expect(partialStatus.idlMissingDoses.length).toBe(14);
+    expect(partialStatus.primaryCompleted).toBe(false);
+    expect(partialStatus.primaryCompletedCount).toBe(2);
+    expect(partialStatus.primaryMissingDoses.length).toBe(19);
 
-    // Case 3: Complete IDL (all 16 infant doses)
-    const allIdlDoses = IDL_TARGETS.map((t) => ({
+    // Case 3: Complete primary (all 21 primary doses)
+    const allPrimaryDoses = PRIMARY_TARGETS.map((t) => ({
       vaccineName: t.name,
       doseNumber: t.dose,
       administeredDate: "2026-06-01",
     }));
-    const idlStatus = calculateNationalStatus(allIdlDoses);
-    expect(idlStatus.idlCompleted).toBe(true);
-    expect(idlStatus.idlCompletedCount).toBe(16);
-    expect(idlStatus.idlMissingDoses.length).toBe(0);
-    expect(idlStatus.iblCompleted).toBe(false);
-    expect(idlStatus.iblCompletedCount).toBe(16);
-    expect(idlStatus.iblMissingDoses.length).toBe(4);
+    const primaryStatus = calculateNationalStatus(allPrimaryDoses);
+    expect(primaryStatus.primaryCompleted).toBe(true);
+    expect(primaryStatus.primaryCompletedCount).toBe(21);
+    expect(primaryStatus.primaryMissingDoses.length).toBe(0);
+    expect(primaryStatus.boosterCompleted).toBe(false);
+    expect(primaryStatus.boosterCompletedCount).toBe(21);
+    expect(primaryStatus.boosterMissingDoses.length).toBe(5);
 
-    // Case 4: Complete IBL (all 20 infant + baduta doses)
-    const allIblDoses = [
-      ...allIdlDoses,
-      ...IBL_BOOSTER_TARGETS.map((t) => ({
+    // Case 4: Complete booster (all 26 primary + booster doses)
+    const allBoosterDoses = [
+      ...allPrimaryDoses,
+      ...BOOSTER_TARGETS.map((t) => ({
         vaccineName: t.name,
         doseNumber: t.dose,
         administeredDate: "2026-12-01",
       })),
     ];
-    const iblStatus = calculateNationalStatus(allIblDoses);
-    expect(iblStatus.idlCompleted).toBe(true);
-    expect(iblStatus.iblCompleted).toBe(true);
-    expect(iblStatus.iblCompletedCount).toBe(20);
-    expect(iblStatus.iblMissingDoses.length).toBe(0);
+    const boosterStatus = calculateNationalStatus(allBoosterDoses);
+    expect(boosterStatus.primaryCompleted).toBe(true);
+    expect(boosterStatus.boosterCompleted).toBe(true);
+    expect(boosterStatus.boosterCompletedCount).toBe(26);
+    expect(boosterStatus.boosterMissingDoses.length).toBe(0);
   });
 });

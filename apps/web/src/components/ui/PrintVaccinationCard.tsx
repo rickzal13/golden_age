@@ -80,27 +80,27 @@ export function PrintVaccinationCard({
           <div className="mt-4 flex justify-center gap-4">
             <span
               className={`rounded-full px-4 py-1 text-xs font-semibold ${
-                nationalStatus.idlCompleted
+                nationalStatus.primaryCompleted
                   ? "bg-emerald-100 text-emerald-800"
                   : "bg-amber-100 text-amber-800"
               }`}
             >
-              IDL:{" "}
-              {nationalStatus.idlCompleted
+              Dasar:{" "}
+              {nationalStatus.primaryCompleted
                 ? "Lengkap ✓"
-                : `${nationalStatus.idlCompletedCount}/${nationalStatus.idlTotalCount}`}
+                : `${nationalStatus.primaryCompletedCount}/${nationalStatus.primaryTotalCount}`}
             </span>
             <span
               className={`rounded-full px-4 py-1 text-xs font-semibold ${
-                nationalStatus.iblCompleted
+                nationalStatus.boosterCompleted
                   ? "bg-emerald-100 text-emerald-800"
                   : "bg-amber-100 text-amber-800"
               }`}
             >
-              IBL:{" "}
-              {nationalStatus.iblCompleted
+              Booster:{" "}
+              {nationalStatus.boosterCompleted
                 ? "Lengkap ✓"
-                : `${nationalStatus.iblCompletedCount}/${nationalStatus.iblTotalCount}`}
+                : `${nationalStatus.boosterCompletedCount}/${nationalStatus.boosterTotalCount}`}
             </span>
           </div>
         </div>

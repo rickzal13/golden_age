@@ -8,14 +8,19 @@ import {
 } from "../../modules/vaccinations/vaccinations.service";
 const db = createDb(loadEnv());
 const definitions: [string, number[]][] = [
-  ["Hepatitis B-0", [0]],
+  ["Hepatitis B", [0]],
   ["BCG", [1]],
   ["b-OPV", [1, 2, 3, 4]],
+  ["IPV", [4]],
   ["DPT-HB-Hib", [2, 3, 4, 18]],
   ["PCV", [2, 3, 12]],
-  ["RV", [2, 3, 4]],
-  ["IPV", [4, 9]],
-  ["Campak Rubela (MR)", [9, 18]],
+  ["Rotavirus", [2, 3, 4]],
+  ["Influenza", [6, 7]],
+  ["MR/MMR", [9]],
+  ["MMR", [15]],
+  ["JE", [9]],
+  ["Varicella", [12, 18]],
+  ["Hepatitis A", [12, 18]],
 ];
 await db.transaction(async (tx) => {
   for (const [name, ages] of definitions) {
@@ -29,7 +34,7 @@ await db.transaction(async (tx) => {
           vaccineName: name,
           doseNumber: i + 1,
           ageMonths: age,
-          source: "https://jdih.kemkes.go.id/storage/documents/pdfs/2024kepmenkes1098.pdf",
+          source: "https://www.idai.or.id/article/klinik/imunisasi/jadwal-imunisasi-anak",
         })),
       )
       .onConflictDoNothing();

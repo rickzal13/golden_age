@@ -73,19 +73,19 @@ export function VaccinationStatusBadge({ status, compact }: VaccinationStatusBad
   return (
     <div className={compact ? "flex flex-wrap gap-2" : "grid gap-4 sm:grid-cols-2"}>
       <Badge
-        label="IDL"
-        completed={status.idlCompleted}
-        completedCount={status.idlCompletedCount}
-        totalCount={status.idlTotalCount}
-        missingDoses={status.idlMissingDoses}
+        label="Dasar"
+        completed={status.primaryCompleted}
+        completedCount={status.primaryCompletedCount}
+        totalCount={status.primaryTotalCount}
+        missingDoses={status.primaryMissingDoses}
         compact={compact}
       />
       <Badge
-        label="IBL"
-        completed={status.iblCompleted}
-        completedCount={status.iblCompletedCount}
-        totalCount={status.iblTotalCount}
-        missingDoses={status.iblMissingDoses}
+        label="Booster"
+        completed={status.boosterCompleted}
+        completedCount={status.boosterCompletedCount}
+        totalCount={status.boosterTotalCount}
+        missingDoses={status.boosterMissingDoses}
         compact={compact}
       />
     </div>

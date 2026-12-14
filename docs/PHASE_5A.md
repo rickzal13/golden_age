@@ -1,8 +1,8 @@
 # Phase 5a: Vaccination tracking
 
-Indonesia routine infant/baduta schedule only. Source: https://jdih.kemkes.go.id/storage/documents/pdfs/2024kepmenkes1098.pdf (pages 6–7); amendment https://jdih.kemkes.go.id/storage/documents/pdfs/2025kepmenkes035.pdf changes school-age HPV/catch-up provisions, outside this feature. JE, school vaccines, clinical catch-up rules, certificates, AEFI and reminders are excluded.
+IDAI recommended schedule (Jadwal Imunisasi Anak 2024), age 0–18 months. School-age vaccines (dengue, HPV, tifoid, meningokokus), clinical catch-up rules, certificates and reminders are excluded. Schedules are seeded per immutable version; switching from the Kemenkes (KMK 1098/2024) schedule requires a new version and resetting vaccination records.
 
-HB-0 is represented at birth (<24h); first b-OPV uses the end of the national 0–1 month window. Other dates use calendar months, clamped at month end. Dates/status use Asia/Jakarta. Completion is parent-recorded, not clinically verified. Progress includes future doses. Changing DOB recalculates displayed schedules without changing administrations.
+Hepatitis B is represented at birth (<24h). Other dates use calendar months, clamped at month end. Dates/status use Asia/Jakarta. Completion is parent-recorded, not clinically verified. Progress includes future doses. Changing DOB recalculates displayed schedules without changing administrations.
 
 ## Deployment
 
@@ -33,7 +33,7 @@ Never point integration tests at production. Check mobile and desktop: child pro
 
 ## Local verification (15 November 2026)
 
-Migration, seed and backfill have been executed on local `golden_age` and repeated successfully. Verified 20 schedule definitions, no duplicate child/schedule pairs, and complete scheduling for the active Indonesian child. `golden_age_test` is a separate local integration database. Backend/frontend builds and API typecheck passed; vaccination integration (5) and shared tests (17) passed. Frontend typecheck has three existing growth/profile errors; global lint has existing errors outside this feature. Visual/keyboard browser checks remain manual.
+Migration, seed and backfill have been executed on local `golden_age` and repeated successfully. Verified 26 schedule definitions, no duplicate child/schedule pairs, and complete scheduling for the active Indonesian child. `golden_age_test` is a separate local integration database. Backend/frontend builds and API typecheck passed; vaccination integration (5) and shared tests (17) passed. Frontend typecheck has three existing growth/profile errors; global lint has existing errors outside this feature. Visual/keyboard browser checks remain manual.
 
 Vaccination scripts explicitly load the root `.env` even with `--cwd apps/api`. For tests, override `DATABASE_URL` with the dedicated test database; never run fixture tests against the application database.
 

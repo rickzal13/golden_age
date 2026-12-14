@@ -41,10 +41,10 @@ describe("vaccination integration", () => {
     });
     childId = child.id;
     const first = await listVaccinations(childId, parentId);
-    expect(first.doses.length).toBe(20);
+    expect(first.doses.length).toBe(26);
     recordId = first.doses[0]?.id ?? "";
     await db.transaction((tx) => generateVaccinations(tx, child));
-    expect((await listVaccinations(childId, parentId)).doses.length).toBe(20);
+    expect((await listVaccinations(childId, parentId)).doses.length).toBe(26);
   });
   it("rejects another parent and mismatched record", async () => {
     await expect(listVaccinations(childId, crypto.randomUUID())).rejects.toMatchObject({
