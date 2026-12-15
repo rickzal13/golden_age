@@ -41,7 +41,7 @@ export function useAuth() {
   const logout = async () => {
     await logoutApi();
     clearAuth();
-    navigate("/login");
+    navigate("/");
   };
 
   return { user, isAuthenticated, isLoading, login, register, logout };

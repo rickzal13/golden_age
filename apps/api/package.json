@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun run --watch src/index.ts",
+    "dev": "bun --env-file=../../.env run --watch src/index.ts",
     "build": "bun build src/index.ts --outdir dist --target bun",
     "start": "bun run src/index.ts",
     "typecheck": "tsc --noEmit",
@@ -17,21 +17,16 @@
     "db:vaccinations:seed": "bun --env-file=../../.env run src/db/seeds/vaccinations.ts",
     "db:vaccinations:backfill": "bun --env-file=../../.env run src/db/seeds/vaccinations.ts --backfill",
     "db:idai:migrate": "bun --env-file=../../.env run src/db/migrate-idai.ts",
-    "db:medical:migrate": "bun --env-file=../../.env run src/db/migrate-medical.ts"
+    "db:medical:migrate": "bun --env-file=../../.env run src/db/migrate-medical.ts",
+    "db:notifications:migrate": "bun --env-file=../../.env run src/db/migrate-notifications.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.700.0",
-    "@aws-sdk/s3-request-presigner": "^3.700.0",
     "@golden-age/shared": "file:../../packages/shared",
     "@hono/zod-validator": "^0.8.0",
     "bcryptjs": "^2.4.3",
-    "bullmq": "^5.34.0",
     "drizzle-orm": "^0.38.0",
     "hono": "^4.6.0",
-    "ioredis": "^5.4.0",
     "jose": "^5.9.0",
-    "pino": "^9.5.0",
-    "pino-pretty": "^13.0.0",
     "zod": "^3.24.0"
   },
   "devDependencies": {

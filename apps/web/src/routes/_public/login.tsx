@@ -35,7 +35,13 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col justify-center px-6 py-12">
       <div className="mx-auto w-full max-w-sm">
-        <h1 className="text-center text-2xl font-bold text-teal-700">Golden Age</h1>
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1 text-sm text-gray-400 transition-colors hover:text-teal-600"
+        >
+          &larr; Back to home
+        </Link>
+        <h1 className="mt-4 text-center text-2xl font-bold text-teal-700">Golden Age</h1>
         <p className="mt-2 text-center text-sm text-gray-500">Sign in to your account</p>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-4">

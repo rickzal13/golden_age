@@ -32,7 +32,7 @@ const whyParentsCards = [
     icon: "🔔",
     title: "Smart Reminders",
     description:
-      "Get timely push and email notifications for vaccines, check-ups, milestones, and custom reminders you set yourself.",
+      "Get timely Telegram notifications for vaccines, check-ups, and milestones — never miss an important date.",
   },
   {
     icon: "👨‍👩‍👧‍👦",
@@ -79,6 +79,21 @@ const featureCards = [
     description:
       "Keep clinic visits, diagnoses, medications, and lab results organized in one place.",
   },
+  {
+    icon: "🤖",
+    title: "AI Assistant",
+    description:
+      "Ask questions about your child's data and log updates right from Telegram — chat, record, and get reminded without opening the app.",
+  },
+];
+
+const telegramCommands = [
+  { cmd: "/weight 8.2", desc: "Record weight" },
+  { cmd: "/height 75", desc: "Record height" },
+  { cmd: "/vaccine", desc: "Status & record vaccines" },
+  { cmd: "/milestone", desc: "Mark milestones achieved" },
+  { cmd: "/medical doctor Routine checkup", desc: "Record medical history" },
+  { cmd: "\u201cWhat is Aisyah's latest weight?\u201d", desc: "Chat with the AI" },
 ];
 
 const steps = [
@@ -129,6 +144,11 @@ const faqItems = [
     question: "Does this replace doctor visits?",
     answer:
       "No. Golden Age is a monitoring and record-keeping tool — it does not diagnose or replace professional medical care. It helps you stay informed and prepared for conversations with your pediatrician by keeping all your child's health data organized in one place.",
+  },
+  {
+    question: "Can I track my child from Telegram?",
+    answer:
+      "Yes! Connect your Telegram account and you can ask questions about your child's data, log weight and height, record vaccines and milestones, and note medical visits — all with simple commands. Reminders arrive in Telegram too, and everything stays synced with the web app.",
   },
   {
     question: "Is Golden Age free?",
@@ -221,6 +241,37 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Golden Age on Telegram */}
+      <section id="telegram" className="bg-gradient-to-b from-teal-50 to-white px-6 py-16 sm:py-20">
+        <div className="mx-auto max-w-5xl">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">
+              Golden Age, right on Telegram
+            </h2>
+            <p className="mt-3 text-base text-gray-500">
+              Chat, log, and get reminders — without opening the app.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {telegramCommands.map((item) => (
+              <div
+                key={item.cmd}
+                className="rounded-xl border border-teal-100 bg-white p-5 shadow-sm"
+              >
+                <p className="font-mono text-sm font-semibold text-teal-700">{item.cmd}</p>
+                <p className="mt-1 text-sm text-gray-500">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-8 text-center text-sm text-gray-400">
+            Connect your account under{" "}
+            <span className="font-medium text-teal-600">
+              Profile → Notifications → Connect Telegram
+            </span>
+          </p>
+        </div>
+      </section>
+
       {/* Why Early Detection Matters */}
       <section id="benefits" className="bg-gradient-to-b from-teal-50 to-white px-6 py-16 sm:py-20">
         <div className="mx-auto max-w-3xl">
@@ -273,6 +324,33 @@ export default function HomePage() {
 
       {/* FAQ */}
       <FAQSection id="faq" items={faqItems} />
+
+      {/* Contact */}
+      <section id="contact" className="bg-white px-6 py-16 sm:py-20">
+        <div className="mx-auto max-w-3xl text-center">
+          <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">Contact</h2>
+          <p className="mt-3 text-base text-gray-500">
+            Questions or feedback? We&apos;d love to hear from you.
+          </p>
+          <div className="mt-10 grid gap-4 text-left sm:grid-cols-2">
+            <div className="rounded-xl border border-gray-100 bg-gray-50 p-6">
+              <p className="text-sm font-semibold text-gray-900">Email</p>
+              <a
+                href="mailto:support@goldenage.app"
+                className="mt-1 block text-sm text-teal-600 hover:text-teal-700"
+              >
+                support@goldenage.app
+              </a>
+            </div>
+            <div className="rounded-xl border border-gray-100 bg-gray-50 p-6">
+              <p className="text-sm font-semibold text-gray-900">Telegram</p>
+              <p className="mt-1 text-sm text-gray-500">
+                Connect your account under Settings → Notifications to chat with our assistant.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

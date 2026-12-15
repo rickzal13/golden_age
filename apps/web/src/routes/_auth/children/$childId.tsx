@@ -3,12 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Modal } from "../../../components/ui/Modal";
 import { StatusDot } from "../../../components/ui/StatusDot";
-import {
-  archiveChildApi,
-  getChildApi,
-  updateChildApi,
-  uploadPhotoApi,
-} from "../../../features/children/api";
+import { archiveChildApi, getChildApi, updateChildApi } from "../../../features/children/api";
 import { useGrowthSummary } from "../../../features/growth/hooks/useGrowthSummary";
 
 export default function ChildDetailPage() {
@@ -49,28 +44,6 @@ export default function ChildDetailPage() {
       .catch(() => setError("Failed to load child"))
       .finally(() => setLoading(false));
   }, [childId]);
-
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !childId || !child) return;
-    if (!file.type.startsWith("image/")) {
-      setError("Only image files are allowed");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Photo must be under 5 MB");
-      return;
-    }
-    setError("");
-    try {
-      const { url } = await uploadPhotoApi(file);
-      const res = await updateChildApi(childId, { photoUrl: url });
-      setChild(res.data);
-      setMessage("Photo updated");
-    } catch {
-      setError("Failed to upload photo");
-    }
-  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,25 +111,17 @@ export default function ChildDetailPage() {
       {!editing && (
         <div>
           <div className="flex items-center gap-4">
-            <label className="relative cursor-pointer">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-teal-50 text-2xl">
-                {child.photoUrl ? (
-                  <img
-                    src={child.photoUrl}
-                    alt={child.name}
-                    className="h-16 w-16 rounded-full object-cover"
-                  />
-                ) : (
-                  "👶"
-                )}
-              </div>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handlePhotoUpload}
-                className="sr-only"
-              />
-            </label>
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-teal-50 text-2xl">
+              {child.photoUrl ? (
+                <img
+                  src={child.photoUrl}
+                  alt={child.name}
+                  className="h-16 w-16 rounded-full object-cover"
+                />
+              ) : (
+                "👶"
+              )}
+            </div>
             <div>
               <h1 className="text-2xl font-bold text-gray-900">{child.name}</h1>
               <p className="text-sm text-gray-400">

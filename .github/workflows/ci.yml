@@ -46,15 +46,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 5
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v1
@@ -64,12 +55,6 @@ jobs:
       - run: bun test
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/golden_age_test
-          REDIS_URL: redis://localhost:6379
-          S3_ENDPOINT: http://localhost:9000
-          S3_BUCKET: golden-age-test
-          S3_ACCESS_KEY: test
-          S3_SECRET_KEY: test
-          S3_REGION: us-east-1
           JWT_PRIVATE_KEY: ${{ secrets.JWT_PRIVATE_KEY || 'dGVzdA==' }}
           JWT_PUBLIC_KEY: ${{ secrets.JWT_PUBLIC_KEY || 'dGVzdA==' }}
 

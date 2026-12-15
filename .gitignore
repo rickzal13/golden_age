@@ -38,3 +38,6 @@ coverage/
 
 # Drizzle
 apps/api/src/db/migrations/meta/
+
+# Database dumps
+dump-*

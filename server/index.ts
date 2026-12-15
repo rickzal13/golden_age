@@ -7,15 +7,8 @@ const pem = process.env.JWT_PRIVATE_KEY || "";
 const pub = process.env.JWT_PUBLIC_KEY || "";
 const env = {
   DATABASE_URL: process.env.DATABASE_URL || "",
-  REDIS_URL: process.env.REDIS_URL || "",
-  S3_ENDPOINT: process.env.S3_ENDPOINT || "",
-  S3_BUCKET: process.env.S3_BUCKET || "",
-  S3_ACCESS_KEY: process.env.S3_ACCESS_KEY || "",
-  S3_SECRET_KEY: process.env.S3_SECRET_KEY || "",
-  S3_REGION: "us-east-1",
   JWT_PRIVATE_KEY: pem,
   JWT_PUBLIC_KEY: pub,
-  SES_FROM_ADDRESS: process.env.SES_FROM_ADDRESS || "noreply@goldenage.app",
   APP_URL: process.env.APP_URL || "",
   API_URL: "",
   PORT: 3000,
@@ -68,7 +61,10 @@ export default async function handler(req: any, res: any) {
       const pump = async () => {
         while (true) {
           const { done, value } = await reader.read();
-          if (done) { res.end(); break; }
+          if (done) {
+            res.end();
+            break;
+          }
           res.write(value);
         }
       };
@@ -80,6 +76,10 @@ export default async function handler(req: any, res: any) {
     console.error("Handler error:", err.message, err.stack);
     res.statusCode = 500;
     res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ error: { code: "INTERNAL_ERROR", message: err.message || "Unknown error" } }));
+    res.end(
+      JSON.stringify({
+        error: { code: "INTERNAL_ERROR", message: err.message || "Unknown error" },
+      }),
+    );
   }
 }

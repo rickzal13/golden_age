@@ -1,4 +1,5 @@
 export * from "./types";
+export * from "./notifications";
 export * from "./vaccinations";
 export * from "./milestones";
 export * from "./kpsp";

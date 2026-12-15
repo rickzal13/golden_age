@@ -41,34 +41,12 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "bun", "-e", "fetch('http://localhost:3000/health').then(r => { if (!r.ok) throw 1 })"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
-    restart: unless-stopped
-    networks:
-      - app_network
-
-  # ────────────────────────────────────
-  # Background worker (BullMQ)
-  # ────────────────────────────────────
-  worker:
-    image: golden-age-worker:latest
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.worker
-    env_file: .env
-    environment:
-      - NODE_ENV=production
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
     restart: unless-stopped
     networks:
       - app_network
@@ -94,26 +72,8 @@ services:
     networks:
       - app_network
 
-  # ────────────────────────────────────
-  # Redis (production)
-  # ────────────────────────────────────
-  redis:
-    image: redis:7-alpine
-    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
-    volumes:
-      - redisdata:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-    networks:
-      - app_network
-
 volumes:
   pgdata:
-  redisdata:
   nginx_logs:
 
 networks:

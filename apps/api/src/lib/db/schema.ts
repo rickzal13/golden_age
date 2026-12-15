@@ -307,3 +307,38 @@ export const medicalRecords = pgTable("medical_records", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ── Telegram Bindings ──
+
+export const telegramBindings = pgTable("telegram_bindings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  chatId: varchar("chat_id", { length: 64 }).unique(),
+  username: varchar("username", { length: 64 }),
+  connectToken: varchar("connect_token", { length: 64 }),
+  connectTokenExpiresAt: timestamp("connect_token_expires_at", { withTimezone: true }),
+  selectedChildId: uuid("selected_child_id").references(() => children.id, {
+    onDelete: "set null",
+  }),
+  connectedAt: timestamp("connected_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ── Notification Logs ──
+
+export const notificationLogs = pgTable("notification_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  childId: uuid("child_id").references(() => children.id, { onDelete: "cascade" }),
+  type: varchar("type", { length: 30 }).notNull(),
+  dedupeKey: varchar("dedupe_key", { length: 255 }).unique(),
+  message: text("message").notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("sent"),
+  error: text("error"),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+});

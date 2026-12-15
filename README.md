@@ -14,9 +14,7 @@ Track growth, milestones, vaccinations, and nutrition — all in one place. Shar
 | **API Framework** | [Hono](https://hono.dev) |
 | **Frontend** | [React 18](https://react.dev) + [Vite](https://vitejs.dev) + [TailwindCSS v4](https://tailwindcss.com) |
 | **Database** | PostgreSQL 16 + [Drizzle ORM](https://orm.drizzle.team) |
-| **Cache/Queue** | Redis 7 + [BullMQ](https://bullmq.io) |
 | **Auth** | JWT (RS256) + bcrypt + RSA-OAEP credential encryption |
-| **Storage** | S3-compatible (MinIO local, AWS S3/R2 production) |
 | **Testing** | Bun test runner, React Testing Library |
 | **Lint/Format** | [Biome](https://biomejs.dev) |
 | **Dev Env** | [Nix](https://nixos.org) + Docker Compose |
@@ -52,15 +50,8 @@ openssl rsa -pubout -in <(base64 -d < /tmp/jwt_private) | base64 | tr -d '\n' > 
 
 cat > .env << EOF
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/golden_age
-REDIS_URL=redis://localhost:6379
-S3_ENDPOINT=http://localhost:9000
-S3_BUCKET=golden-age-dev
-S3_ACCESS_KEY=minioadmin
-S3_SECRET_KEY=minioadmin
-S3_REGION=us-east-1
 JWT_PRIVATE_KEY=$(cat /tmp/jwt_private)
 JWT_PUBLIC_KEY=$(cat /tmp/jwt_public)
-SES_FROM_ADDRESS=noreply@goldenage.app
 APP_URL=http://localhost:5173
 API_URL=http://localhost:3000
 EOF
@@ -75,8 +66,6 @@ bun run dev
 Open:
 - **Web:** http://localhost:5173
 - **API:** http://localhost:3000
-- **MinIO Console:** http://localhost:9001 (minioadmin / minioadmin)
-- **Mailpit:** http://localhost:8025
 
 ---
 
@@ -99,10 +88,9 @@ golden-age/
 ├── apps/
 │   ├── api/               # Hono API server
 │   │   ├── src/
-│   │   │   ├── modules/   # auth, children, users, files
+│   │   │   ├── modules/   # auth, children, users
 │   │   │   ├── middleware/ # auth, rbac, cors, logger, error-handler
-│   │   │   ├── lib/       # db, redis, s3, jwt, hash, errors, encryption
-│   │   │   └── workers/   # BullMQ background workers (placeholder)
+│   │   │   ├── lib/       # db, jwt, hash, errors, encryption
 │   │   └── test/
 │   └── web/               # React PWA
 │       ├── src/
@@ -122,7 +110,7 @@ golden-age/
 
 ### Implemented
 - **Authentication** — Email/password registration and login with RSA-OAEP credential encryption, JWT access + refresh tokens, role-based access control
-- **Child Profiles** — Create, view, edit, archive child profiles with photo upload
+- **Child Profiles** — Create, view, edit, archive child profiles
 - **Parent Dashboard** — Welcome screen with child cards, quick actions, empty state
 - **Landing Page** — Public informational page with hero, features, FAQ, smooth-scroll navigation
 - **AppShell Navigation** — Authenticated layout with mobile-responsive nav
@@ -164,7 +152,7 @@ docker compose -f docker/docker-compose.yml -f docker/docker-compose.prod.yml bu
 docker compose -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d
 ```
 
-Production services: Nginx (reverse proxy + static), API (Bun + Hono), Worker (BullMQ), PostgreSQL, Redis.
+Production services: Nginx (reverse proxy + static), API (Bun + Hono), PostgreSQL.
 
 ---
 
@@ -173,12 +161,6 @@ Production services: Nginx (reverse proxy + static), API (Bun + Hono), Worker (B
 | Variable | Required | Default | Description |
 |----------|:--------:|---------|-------------|
 | `DATABASE_URL` | Yes | — | PostgreSQL connection string |
-| `REDIS_URL` | Yes | — | Redis connection string |
-| `S3_ENDPOINT` | Yes | — | S3-compatible endpoint |
-| `S3_BUCKET` | Yes | — | Storage bucket name |
-| `S3_ACCESS_KEY` | Yes | — | S3 access key |
-| `S3_SECRET_KEY` | Yes | — | S3 secret key |
-| `S3_REGION` | No | `us-east-1` | S3 region |
 | `JWT_PRIVATE_KEY` | Yes | — | RS256 private key (base64-encoded PEM) |
 | `JWT_PUBLIC_KEY` | Yes | — | RS256 public key (base64-encoded PEM) |
 | `APP_URL` | No | `http://localhost:5173` | Frontend URL |

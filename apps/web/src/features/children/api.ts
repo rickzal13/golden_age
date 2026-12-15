@@ -48,12 +48,3 @@ export async function updateChildApi(
 export async function archiveChildApi(childId: string): Promise<void> {
   await apiClient.post(`api/v1/children/${childId}/archive`);
 }
-
-export async function uploadPhotoApi(file: File): Promise<{ url: string }> {
-  const form = new FormData();
-  form.append("file", file);
-  const res = await apiClient
-    .post("api/v1/files/upload", { body: form })
-    .json<{ data: { url: string } }>();
-  return { url: res.data.url };
-}
