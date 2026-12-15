@@ -606,9 +606,90 @@ async function medicalCommand(userId: string, chatId: string, arg: string): Prom
   return `Medical record "${title}" (${MEDICAL_TYPE_LABELS[recordType]}) recorded on ${date}.`;
 }
 
+const STATUS_COLOR_LABELS: Record<string, string> = {
+  green: "Healthy",
+  yellow: "Needs attention",
+  red: "Below range",
+};
+
+const STATUS_UNITS: Record<string, string> = {
+  weight: "kg",
+  height: "cm",
+  head_circumference: "cm",
+};
+
+async function statusCommand(userId: string, chatId: string): Promise<string> {
+  const child = await getSelectedChild(userId, chatId);
+  if (!child) return "Select a child first with /child <name>.";
+
+  const [milestone, latestGrowth] = await Promise.all([
+    getMilestonesOverview(child.id, userId),
+    getDb()
+      .select({
+        type: growthRecords.type,
+        value: growthRecords.value,
+        measurementDate: growthRecords.measurementDate,
+        statusColor: growthRecords.statusColor,
+      })
+      .from(growthRecords)
+      .where(eq(growthRecords.childId, child.id))
+      .orderBy(asc(growthRecords.measurementDate)),
+  ]);
+
+  const latestByType = new Map<
+    string,
+    { value: number; date: string; statusColor: string | null }
+  >();
+  for (const r of latestGrowth) {
+    latestByType.set(r.type, {
+      value: Number(r.value),
+      date: r.measurementDate,
+      statusColor: r.statusColor,
+    });
+  }
+
+  const lines = [`Status for ${child.name}:`, ""];
+
+  lines.push("Growth:");
+  const growthTypes = ["weight", "height", "head_circumference"] as const;
+  let hasGrowth = false;
+  for (const type of growthTypes) {
+    const latest = latestByType.get(type);
+    if (!latest) continue;
+    hasGrowth = true;
+    const unit = STATUS_UNITS[type] ?? "";
+    const status = latest.statusColor ? STATUS_COLOR_LABELS[latest.statusColor] : null;
+    lines.push(
+      `• ${GROWTH_LABELS[type]}: ${latest.value} ${unit} (${latest.date})${status ? ` — ${status}` : ""}`,
+    );
+  }
+  if (!hasGrowth) lines.push("No records yet.");
+
+  lines.push("");
+
+  lines.push(
+    `Milestones: ${milestone.summary.totalAchieved}/${milestone.summary.totalMilestones} achieved (${milestone.summary.overallPercentage}%) — age ${milestone.childAgeMonths} months`,
+  );
+
+  const currentGroup = milestone.ageGroups.find((g) => g.ageRange === milestone.currentAgeRange);
+  if (currentGroup?.milestones.length) {
+    lines.push("");
+    lines.push(
+      `Milestones this period (${currentGroup.minMonths}-${currentGroup.maxMonths} months):`,
+    );
+    const sorted = [...currentGroup.milestones].sort((a, b) => a.orderIndex - b.orderIndex);
+    for (const m of sorted) {
+      lines.push(`${m.achieved ? "✅" : "⬜"} ${m.title}`);
+    }
+  }
+
+  return lines.join("\n");
+}
+
 const HELP_TEXT = [
   "Available commands:",
   "/child <name> — select a child",
+  "/status — show latest growth & milestones",
   "/weight 8.2 — record weight (kg)",
   "/height 75 — record height (cm)",
   "/head 45 — record head circumference (cm)",
@@ -629,6 +710,8 @@ async function handleCommand(userId: string, chatId: string, text: string): Prom
   switch (cmd) {
     case "/child":
       return selectChild(userId, chatId, arg);
+    case "/status":
+      return statusCommand(userId, chatId);
     case "/weight":
       return logGrowth(userId, chatId, "weight", arg, "kg");
     case "/height":
