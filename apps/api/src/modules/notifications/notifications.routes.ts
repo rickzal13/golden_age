@@ -7,6 +7,7 @@ import {
   connectTelegram,
   disconnectTelegram,
   getNotificationSettings,
+  getUpcomingReminders,
   updateNotificationPrefs,
 } from "./notifications.service";
 
@@ -15,6 +16,10 @@ const chatIdParam = z.object({ chatId: z.string().min(1).max(64) });
 export const notificationsRoutes = new Hono()
   .get("/prefs", requireAuth, async (c) => {
     return c.json({ data: await getNotificationSettings(c.get("user").sub) });
+  })
+
+  .get("/reminders", requireAuth, async (c) => {
+    return c.json({ data: await getUpcomingReminders(c.get("user").sub) });
   })
 
   .patch("/prefs", requireAuth, zValidator("json", updateNotificationPrefsSchema), async (c) => {

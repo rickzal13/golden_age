@@ -38,3 +38,12 @@ export interface NotificationSettings {
   prefs: NotificationPrefs;
   telegram: TelegramStatus;
 }
+
+export interface UpcomingReminder {
+  childId: string;
+  childName: string;
+  type: "vaccine" | "follow_up";
+  title: string;
+  dueDate: string;
+  overdue: boolean;
+}

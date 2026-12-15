@@ -2,6 +2,7 @@ import {
   DEFAULT_NOTIFICATION_PREFS,
   type NotificationPrefs,
   type NotificationSettings,
+  type UpcomingReminder,
   type UpdateNotificationPrefsInput,
   dueDate,
 } from "@golden-age/shared";
@@ -59,6 +60,10 @@ async function alreadyNotified(dedupeKey: string): Promise<boolean> {
 
 interface ReminderItem {
   text: string;
+  title: string;
+  dueDate: string;
+  overdue: boolean;
+  type: "vaccine" | "follow_up";
   dedupeKey: string;
 }
 
@@ -170,6 +175,7 @@ async function vaccineReminderItems(
   childId: string,
   dateOfBirth: string,
   today: string,
+  dedupe = true,
 ): Promise<ReminderItem[]> {
   const db = getDb();
   const rows = await db
@@ -187,19 +193,27 @@ async function vaccineReminderItems(
     if (!inWindow(daysUntil)) continue;
 
     const dedupeKey = `vac:${record.id}`;
-    if (await alreadyNotified(dedupeKey)) continue;
+    if (dedupe && (await alreadyNotified(dedupeKey))) continue;
 
     const status =
       daysUntil <= 0 ? `sudah jatuh tempo (${due})` : `jatuh tempo ${due} (${daysUntil} hari lagi)`;
     items.push({
       text: `${schedule.vaccineName} dosis ${schedule.doseNumber} — ${status}`,
+      title: `${schedule.vaccineName} dose ${schedule.doseNumber}`,
+      dueDate: due,
+      overdue: daysUntil < 0,
+      type: "vaccine",
       dedupeKey,
     });
   }
   return items;
 }
 
-async function followUpReminderItems(childId: string, today: string): Promise<ReminderItem[]> {
+async function followUpReminderItems(
+  childId: string,
+  today: string,
+  dedupe = true,
+): Promise<ReminderItem[]> {
   const db = getDb();
   const rows = await db
     .select()
@@ -213,13 +227,20 @@ async function followUpReminderItems(childId: string, today: string): Promise<Re
     if (!inWindow(daysUntil)) continue;
 
     const dedupeKey = `fu:${row.id}`;
-    if (await alreadyNotified(dedupeKey)) continue;
+    if (dedupe && (await alreadyNotified(dedupeKey))) continue;
 
     const status =
       daysUntil <= 0
         ? `kontrol ulang sudah jatuh tempo (${followUp})`
         : `kontrol ulang ${followUp} (${daysUntil} hari lagi)`;
-    items.push({ text: `${row.title} — ${status}`, dedupeKey });
+    items.push({
+      text: `${row.title} — ${status}`,
+      title: row.title,
+      dueDate: followUp,
+      overdue: daysUntil < 0,
+      type: "follow_up",
+      dedupeKey,
+    });
   }
   return items;
 }
@@ -315,4 +336,48 @@ export async function runReminderCron(): Promise<{ sent: number; failed: number 
   }
 
   return { sent, failed };
+}
+
+export async function getUpcomingReminders(userId: string): Promise<UpcomingReminder[]> {
+  const db = getDb();
+  const today = todayJakarta();
+
+  const kids = await db
+    .select()
+    .from(children)
+    .where(and(eq(children.parentId, userId), eq(children.status, "active")));
+
+  const result: UpcomingReminder[] = [];
+  for (const child of kids) {
+    const vaccineItems = await vaccineReminderItems(child.id, child.dateOfBirth, today, false);
+    for (const item of vaccineItems) {
+      result.push({
+        childId: child.id,
+        childName: child.name,
+        type: item.type,
+        title: item.title,
+        dueDate: item.dueDate,
+        overdue: item.overdue,
+      });
+    }
+
+    const followUpItems = await followUpReminderItems(child.id, today, false);
+    for (const item of followUpItems) {
+      result.push({
+        childId: child.id,
+        childName: child.name,
+        type: item.type,
+        title: item.title,
+        dueDate: item.dueDate,
+        overdue: item.overdue,
+      });
+    }
+  }
+
+  result.sort((a, b) => {
+    if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
+    return a.dueDate.localeCompare(b.dueDate);
+  });
+
+  return result;
 }

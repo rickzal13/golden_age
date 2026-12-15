@@ -7,6 +7,7 @@ import { GrowthSummaryCard } from "../../components/ui/GrowthSummaryCard";
 import { Card, VaccinationProgress } from "../../components/ui/VaccinationPrimitives";
 import { VaccinationStatusBadge } from "../../components/ui/VaccinationStatusBadge";
 import { getGrowthSummaryApi } from "../../features/growth/api";
+import { getRemindersApi } from "../../features/notifications/api";
 import { apiClient } from "../../lib/api-client";
 export default function DashboardPage() {
   const { selected, loading, error, retry } = useSelectedChild();
@@ -28,6 +29,10 @@ export default function DashboardPage() {
     queryFn: () =>
       apiClient.get(`api/v1/children/${id}/milestones`).json<{ data: MilestonesOverview }>(),
   });
+  const reminders = useQuery({
+    queryKey: ["reminders"],
+    queryFn: getRemindersApi,
+  });
   return (
     <div className="mx-auto max-w-6xl space-y-8 p-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -41,6 +46,51 @@ export default function DashboardPage() {
         </Link>
       </header>
       <ChildSelector />
+      <div className="rounded-xl border border-amber-100 bg-amber-50/40 p-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-gray-900">Reminders</h2>
+          {reminders.data && reminders.data.length > 0 && (
+            <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-600">
+              {reminders.data.filter((r) => r.overdue).length} overdue
+            </span>
+          )}
+        </div>
+        {reminders.isPending ? (
+          <p className="mt-2 text-sm text-gray-500">Loading reminders…</p>
+        ) : reminders.isError ? (
+          <button
+            type="button"
+            onClick={() => void reminders.refetch()}
+            className="mt-2 text-sm text-teal-600 hover:text-teal-700"
+          >
+            Unable to load reminders. Retry
+          </button>
+        ) : !reminders.data?.length ? (
+          <p className="mt-2 text-sm text-gray-500">You&apos;re all caught up 🎉</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {reminders.data.map((r) => (
+              <li
+                key={`${r.childId}-${r.type}-${r.title}-${r.dueDate}`}
+                className="flex items-start gap-2 text-sm"
+              >
+                <span
+                  className={`mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${
+                    r.overdue ? "bg-red-500" : "bg-amber-400"
+                  }`}
+                />
+                <div>
+                  <span className="font-medium text-gray-700">{r.title}</span>
+                  <span className="text-gray-500">
+                    {" "}
+                    · {r.childName} · {r.overdue ? "overdue" : "due"} {r.dueDate}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {loading ? (
         <p>Loading…</p>
       ) : error ? (

@@ -1,4 +1,8 @@
-import type { NotificationSettings, UpdateNotificationPrefsInput } from "@golden-age/shared";
+import type {
+  NotificationSettings,
+  UpcomingReminder,
+  UpdateNotificationPrefsInput,
+} from "@golden-age/shared";
 import { apiClient } from "../../lib/api-client";
 
 interface SettingsResponse {
@@ -7,6 +11,13 @@ interface SettingsResponse {
 
 export async function getNotificationSettingsApi(): Promise<NotificationSettings> {
   const res = await apiClient.get("api/v1/notifications/prefs").json<SettingsResponse>();
+  return res.data;
+}
+
+export async function getRemindersApi(): Promise<UpcomingReminder[]> {
+  const res = await apiClient
+    .get("api/v1/notifications/reminders")
+    .json<{ data: UpcomingReminder[] }>();
   return res.data;
 }
 
