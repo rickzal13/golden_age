@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { Button } from "../../../components/ui/Button";
+import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
+import { useToast } from "../../../components/ui/Toast";
 import { createChildApi } from "../../../features/children/api";
 
 export default function AddChildPage() {
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [name, setName] = useState("");
   const [gender, setGender] = useState<"male" | "female">("male");
   const [dateOfBirth, setDateOfBirth] = useState("");
@@ -30,132 +34,117 @@ export default function AddChildPage() {
         birthBloodType: birthBloodType || null,
         birthNotes: birthNotes || null,
       });
+      showToast(`${name} added successfully.`, "success");
       navigate("/children");
     } catch (err) {
       const body = (
         err as { response?: { status: number; body?: { error?: { message?: string } } } }
       )?.response;
-      setError(body?.body?.error?.message || "Failed to create child profile");
+      const msg = body?.body?.error?.message || "Failed to create child profile";
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-lg px-6 py-8">
-      <h1 className="text-2xl font-bold text-gray-900">Add Child</h1>
+    <div className="mx-auto max-w-2xl p-4 sm:p-6 lg:p-8">
+      <h1 className="text-2xl font-bold text-ink">Add Child</h1>
 
       <Modal
         title="Add child"
-        description="Create your child’s profile."
+        description="Create your child's profile to start tracking growth and care."
         busy={loading}
         onClose={() => navigate("/children")}
       >
-        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
           {error && (
-            <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+            >
+              {error}
+            </div>
           )}
 
-          {/* Basic Information */}
-          <fieldset>
-            <legend className="text-sm font-semibold text-gray-900">Basic Information</legend>
-            <div className="mt-3 space-y-4">
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700">
-                  Full Name
-                </label>
-                <input
-                  id="name"
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                />
-              </div>
-              <div>
-                <label htmlFor="gender" className="block text-sm font-medium text-gray-700">
+          <fieldset className="space-y-4">
+            <legend className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+              Basic Information
+            </legend>
+            <Input
+              id="name"
+              label="Full Name"
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label htmlFor="gender" className="block text-sm font-medium text-ink">
                   Gender
                 </label>
                 <select
                   id="gender"
                   value={gender}
                   onChange={(e) => setGender(e.target.value as "male" | "female")}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  className="block w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100"
                 >
                   <option value="male">Boy</option>
                   <option value="female">Girl</option>
                 </select>
               </div>
-              <div>
-                <label htmlFor="dob" className="block text-sm font-medium text-gray-700">
-                  Date of Birth
-                </label>
-                <input
-                  id="dob"
-                  type="date"
-                  required
-                  max={new Date().toISOString().split("T")[0]}
-                  value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                />
-              </div>
+              <Input
+                id="dob"
+                label="Date of Birth"
+                type="date"
+                required
+                max={new Date().toISOString().split("T")[0]}
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+              />
             </div>
           </fieldset>
 
-          {/* Optional Information */}
-          <fieldset>
-            <legend className="text-sm font-semibold text-gray-900">Optional Information</legend>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="weight" className="block text-sm font-medium text-gray-700">
-                  Birth Weight (grams)
-                </label>
-                <input
-                  id="weight"
-                  type="number"
-                  min={500}
-                  max={8000}
-                  value={birthWeightG}
-                  onChange={(e) => setBirthWeightG(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                  placeholder="e.g. 3200"
-                />
-              </div>
-              <div>
-                <label htmlFor="length" className="block text-sm font-medium text-gray-700">
-                  Birth Length (cm)
-                </label>
-                <input
-                  id="length"
-                  type="number"
-                  min={20}
-                  max={70}
-                  step={0.1}
-                  value={birthLengthCm}
-                  onChange={(e) => setBirthLengthCm(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                  placeholder="e.g. 50"
-                />
-              </div>
-              <div>
-                <label htmlFor="bloodType" className="block text-sm font-medium text-gray-700">
-                  Blood Type
-                </label>
-                <input
-                  id="bloodType"
-                  type="text"
-                  maxLength={5}
-                  value={birthBloodType}
-                  onChange={(e) => setBirthBloodType(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                  placeholder="e.g. O+"
-                />
-              </div>
+          <fieldset className="space-y-4 border-t border-line pt-4">
+            <legend className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+              Optional Birth Details
+            </legend>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Input
+                id="weight"
+                label="Birth Weight (g)"
+                type="number"
+                min={500}
+                max={8000}
+                value={birthWeightG}
+                onChange={(e) => setBirthWeightG(e.target.value)}
+                placeholder="e.g. 3200"
+              />
+              <Input
+                id="length"
+                label="Birth Length (cm)"
+                type="number"
+                min={20}
+                max={70}
+                step={0.1}
+                value={birthLengthCm}
+                onChange={(e) => setBirthLengthCm(e.target.value)}
+                placeholder="e.g. 50"
+              />
+              <Input
+                id="bloodType"
+                label="Blood Type"
+                type="text"
+                maxLength={5}
+                value={birthBloodType}
+                onChange={(e) => setBirthBloodType(e.target.value)}
+                placeholder="e.g. O+"
+              />
             </div>
-            <div className="mt-4">
-              <label htmlFor="notes" className="block text-sm font-medium text-gray-700">
+            <div className="space-y-2">
+              <label htmlFor="notes" className="block text-sm font-medium text-ink">
                 Birth Notes
               </label>
               <textarea
@@ -164,27 +153,19 @@ export default function AddChildPage() {
                 maxLength={1000}
                 value={birthNotes}
                 onChange={(e) => setBirthNotes(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                className="block w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-ink-subtle focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100"
                 placeholder="Any notes about the birth..."
               />
             </div>
           </fieldset>
 
-          <div className="flex gap-3">
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 disabled:opacity-50"
-            >
-              {loading ? "Creating..." : "Create Profile"}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/children")}
-              className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
-            >
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
+            <Button variant="outline" onClick={() => navigate("/children")}>
               Cancel
-            </button>
+            </Button>
+            <Button type="submit" loading={loading}>
+              {loading ? "Creating..." : "Create Profile"}
+            </Button>
           </div>
         </form>
       </Modal>

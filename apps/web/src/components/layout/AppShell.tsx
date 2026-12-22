@@ -1,130 +1,277 @@
+import {
+  Baby,
+  ClipboardCheck,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Sparkles,
+  Sprout,
+  Stethoscope,
+  Syringe,
+  UserCircle,
+  Utensils,
+  X,
+} from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { useTranslation } from "react-i18next";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../features/auth/hooks/useAuth";
+import { ChildSelector } from "../ui/ChildSelector";
+import { LanguageToggle } from "../ui/LanguageToggle";
+import { useToast } from "../ui/Toast";
 import { ChildProvider } from "./ChildContext";
-const items = [
-  { label: "Dashboard", path: "/dashboard", icon: "◫" },
-  { label: "My Children", path: "/children", icon: "♡" },
-  { label: "Milestones", path: "/milestones", icon: "★" },
-  { label: "KPSP Screening", path: "/kpsp", icon: "✓" },
-  { label: "Nutrition", path: "/nutrition", icon: "🥣" },
-  { label: "Medical", path: "/medical", icon: "🩺" },
-  { label: "Vaccinations", path: "/vaccinations", icon: "✚" },
-  { label: "Profile", path: "/profile", icon: "◉" },
-];
-export function AppShell({ children }: { children: ReactNode }) {
+
+const navItems = [
+  { key: "dashboard", path: "/dashboard", icon: LayoutDashboard },
+  { key: "children", path: "/children", icon: Baby },
+  { key: "milestones", path: "/milestones", icon: Sparkles },
+  { key: "kpsp", path: "/kpsp", icon: ClipboardCheck },
+  { key: "nutrition", path: "/nutrition", icon: Utensils },
+  { key: "medical", path: "/medical", icon: Stethoscope },
+  { key: "vaccinations", path: "/vaccinations", icon: Syringe },
+  { key: "profile", path: "/profile", icon: UserCircle },
+] as const;
+
+const mobilePrimaryKeys = new Set<string>(["dashboard", "children", "milestones", "vaccinations"]);
+
+function resolveActivePath(pathname: string): string {
+  if (pathname.includes("/vaccinations")) return "/vaccinations";
+  if (pathname.includes("/medical")) return "/medical";
+  if (pathname.includes("/nutrition")) return "/nutrition";
+  if (pathname.includes("/kpsp")) return "/kpsp";
+  if (pathname.includes("/milestones")) return "/milestones";
+  if (pathname.startsWith("/children")) return "/children";
+  return pathname;
+}
+
+function getChildSubRoute(pathname: string): string | null {
+  const match = pathname.match(/^\/children\/[^/]+(\/.*)?$/);
+  if (!match) return null;
+  if (pathname === "/children/new") return null;
+  return match[1] ?? "";
+}
+
+function ShellContent({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
+  const { showToast } = useToast();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
+
   useEffect(() => {
     if (pathname) dialog.current?.close();
   }, [pathname]);
-  const active = pathname.includes("/vaccinations")
-    ? "/vaccinations"
-    : pathname.includes("/medical")
-      ? "/medical"
-      : pathname.includes("/nutrition")
-        ? "/nutrition"
-        : pathname.includes("/kpsp")
-          ? "/kpsp"
-          : pathname.includes("/milestones")
-            ? "/milestones"
-            : pathname.startsWith("/children")
-              ? "/children"
-              : pathname;
-  const navigation = (
-    <div className="flex h-full flex-col gap-8 bg-teal-900 p-8 text-white">
-      <Link to="/dashboard" className="text-2xl font-bold">
-        Golden Age
-        <span className="mt-2 block text-sm font-normal text-teal-200">Growing together</span>
+
+  const active = resolveActivePath(pathname);
+  const activeItem = navItems.find((i) => i.path === active);
+  const isSecondaryActive =
+    activeItem !== undefined && !mobilePrimaryKeys.has(activeItem.key);
+  const mobilePrimaryItems = navItems.filter((i) => mobilePrimaryKeys.has(i.key));
+
+  const handleChildChange = (newChildId: string) => {
+    const subRoute = getChildSubRoute(pathname);
+    if (subRoute !== null) {
+      navigate(`/children/${newChildId}${subRoute}`);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await logout();
+    } catch {
+      const msg = t("common.signOutFailed");
+      setError(msg);
+      showToast(msg, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const userInitial = user?.fullName?.trim().slice(0, 1).toUpperCase() ?? "U";
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col gap-6 bg-surface p-6 text-ink">
+      <Link to="/dashboard" className="flex items-center gap-3 px-2">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm">
+          <Sprout className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <span className="block text-base font-bold leading-tight text-ink">
+            {t("app.name")}
+          </span>
+          <span className="block text-xs text-ink-subtle">{t("app.tagline")}</span>
+        </div>
       </Link>
-      <nav aria-label="Main navigation" className="space-y-2">
-        {items.map((i) => (
-          <Link
-            key={i.path}
-            to={i.path}
-            aria-current={active === i.path ? "page" : undefined}
-            className={`flex items-center gap-4 rounded-xl p-4 text-sm font-medium focus-visible:outline focus-visible:outline-2 ${active === i.path ? "bg-teal-700 text-white" : "text-teal-100 hover:bg-teal-800"}`}
-          >
-            <span aria-hidden="true">{i.icon}</span>
-            {i.label}
-          </Link>
-        ))}
+
+      <nav aria-label={t("nav.mainNavigation")} className="flex-1 space-y-1">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = active === item.path;
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              aria-current={isActive ? "page" : undefined}
+              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 ${
+                isActive
+                  ? "bg-teal-50 text-teal-800"
+                  : "text-ink-muted hover:bg-surface-warm hover:text-ink"
+              }`}
+            >
+              <Icon
+                className={`h-4 w-4 shrink-0 ${isActive ? "text-teal-700" : "text-ink-subtle"}`}
+                aria-hidden="true"
+              />
+              <span>{t(`nav.${item.key}`)}</span>
+            </Link>
+          );
+        })}
       </nav>
-      <div className="mt-auto space-y-4 border-t border-teal-700 pt-8">
-        <p className="truncate font-medium">{user?.fullName}</p>
+
+      <div className="space-y-4 border-t border-line pt-4">
+        <div className="px-2 sm:hidden">
+          <LanguageToggle className="w-full justify-center" />
+        </div>
+        <div className="flex items-center gap-3 px-2">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-bold text-teal-800">
+            {userInitial}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-ink">{user?.fullName}</p>
+            <p className="truncate text-xs text-ink-subtle">{user?.email}</p>
+          </div>
+        </div>
         <button
           type="button"
           disabled={busy}
-          className="text-sm text-teal-100 disabled:opacity-50"
-          onClick={async () => {
-            setBusy(true);
-            setError("");
-            try {
-              await logout();
-            } catch {
-              setError("Sign out failed. Please retry.");
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onClick={handleSignOut}
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
         >
-          {busy ? "Signing out…" : "Sign Out"}
+          <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {busy ? t("common.signingOut") : t("common.signOut")}
         </button>
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p role="alert" className="px-2 text-xs font-medium text-rose-600">
+            {error}
+          </p>
+        )}
       </div>
     </div>
   );
+
   return (
-    <ChildProvider>
-      <div className="min-h-screen bg-gray-50">
-        <a href="#main-content" className="sr-only focus:not-sr-only">
-          Skip to content
-        </a>
-        <aside className="fixed inset-y-0 left-0 hidden w-64 lg:block">{navigation}</aside>
-        <dialog
-          ref={dialog}
-          aria-label="Navigation"
-          onKeyDown={(e) => {
-            if (e.key === "Escape") dialog.current?.close();
-          }}
-          className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-80 max-w-full p-0 backdrop:bg-black/30"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) dialog.current?.close();
-          }}
+    <div className="min-h-screen bg-canvas text-ink">
+      <a href="#main-content" className="sr-only focus:not-sr-only">
+        {t("nav.skipToContent")}
+      </a>
+
+      {/* Desktop light sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-line bg-surface lg:block">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile "More" drawer */}
+      <dialog
+        ref={dialog}
+        aria-label={t("nav.mainNavigation")}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") dialog.current?.close();
+        }}
+        className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-80 max-w-[85vw] border-l border-line bg-surface p-0 shadow-xl backdrop:bg-teal-900/30 backdrop:backdrop-blur-sm"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) dialog.current?.close();
+        }}
+      >
+        <button
+          type="button"
+          className="absolute right-4 top-6 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-surface-warm text-ink-muted hover:text-ink"
+          onClick={() => dialog.current?.close()}
+          aria-label={t("nav.closeMenu")}
         >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+        {sidebarContent}
+      </dialog>
+
+      <div className="lg:pl-64">
+        {/* Global sticky top bar with ChildSelector context switcher */}
+        <header className="safe-area-pt sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link
+              to="/dashboard"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white lg:hidden"
+              aria-label={t("app.name")}
+            >
+              <Sprout className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <p className="hidden truncate text-base font-semibold text-ink lg:block">
+              {activeItem ? t(`nav.${activeItem.key}`) : t("app.name")}
+            </p>
+            <ChildSelector variant="header" onChange={handleChildChange} />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-3">
+            <LanguageToggle className="hidden sm:inline-flex" />
+            <span className="hidden text-sm text-ink-muted md:inline">
+              {t("common.welcome", { name: user?.fullName?.split(" ")[0] ?? "" })}
+            </span>
+          </div>
+        </header>
+
+        <main id="main-content" className="pb-24 lg:pb-8">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile bottom navigation bar */}
+      <nav
+        aria-label={t("nav.mainNavigation")}
+        className="safe-area-pb fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur lg:hidden"
+      >
+        <div className="grid grid-cols-5 px-2 py-1.5">
+          {mobilePrimaryItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = active === item.path;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                aria-current={isActive ? "page" : undefined}
+                className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors ${
+                  isActive ? "text-teal-700" : "text-ink-subtle hover:text-ink"
+                }`}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                <span className="truncate">{t(`nav.${item.key}`)}</span>
+              </Link>
+            );
+          })}
           <button
             type="button"
-            className="absolute right-4 top-4 p-2 text-white"
-            onClick={() => dialog.current?.close()}
-            aria-label="Close menu"
+            onClick={() => dialog.current?.showModal()}
+            aria-label={t("nav.openMenu")}
+            className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors ${
+              isSecondaryActive ? "text-teal-700" : "text-ink-subtle hover:text-ink"
+            }`}
           >
-            ×
+            <Menu className="h-5 w-5" aria-hidden="true" />
+            <span>{t("nav.more")}</span>
           </button>
-          {navigation}
-        </dialog>
-        <div className="lg:pl-64">
-          <header className="flex items-center justify-between border-b border-gray-100 bg-white px-8 py-4">
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                className="rounded-xl bg-teal-50 p-2 text-teal-800 lg:hidden"
-                onClick={() => dialog.current?.showModal()}
-                aria-label="Open menu"
-              >
-                ☰
-              </button>
-              <p className="font-semibold text-gray-900">
-                {items.find((i) => i.path === active)?.label ?? "Golden Age"}
-              </p>
-            </div>
-            <span className="text-sm text-gray-500">Welcome, {user?.fullName?.split(" ")[0]}</span>
-          </header>
-          <main id="main-content">{children}</main>
         </div>
-      </div>
+      </nav>
+    </div>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <ChildProvider>
+      <ShellContent>{children}</ShellContent>
     </ChildProvider>
   );
 }

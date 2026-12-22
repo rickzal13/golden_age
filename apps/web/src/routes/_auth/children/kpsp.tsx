@@ -7,12 +7,26 @@ import {
   calculateKpspResult,
 } from "@golden-age/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ClipboardCheck,
+  Sparkles,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { ChildSelector } from "../../../components/ui/ChildSelector";
+import { Link, useParams } from "react-router";
+import { Button } from "../../../components/ui/Button";
+import { Card } from "../../../components/ui/Card";
 import { ConfirmationDialog } from "../../../components/ui/ConfirmationDialog";
+import { EmptyState } from "../../../components/ui/EmptyState";
+import { Input } from "../../../components/ui/Input";
 import { KpspStatusBadge } from "../../../components/ui/KpspStatusBadge";
-import { Button, Card, Input } from "../../../components/ui/VaccinationPrimitives";
+import { CardSkeleton, Skeleton } from "../../../components/ui/Skeleton";
 import { apiClient } from "../../../lib/api-client";
 
 function todayJakarta(): string {
@@ -26,7 +40,6 @@ function todayJakarta(): string {
 
 export default function KpspPage() {
   const { childId } = useParams<{ childId: string }>();
-  const navigate = useNavigate();
   const client = useQueryClient();
 
   const [selectedAge, setSelectedAge] = useState<KpspAge | null>(null);
@@ -123,26 +136,34 @@ export default function KpspPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 p-4">
-      <ChildSelector onChange={(id) => navigate(`/children/${id}/kpsp`)} />
+    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <Link
+          to={`/children/${childId}`}
+          className="inline-flex items-center gap-1.5 font-medium text-ink-muted transition-colors hover:text-teal-700"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Profil anak
+        </Link>
+        <Link
+          to={`/children/${childId}/milestones`}
+          className="inline-flex items-center gap-1.5 font-semibold text-teal-700 hover:text-teal-800"
+        >
+          Checklist Milestone
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </div>
 
       <header className="space-y-1">
-        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-teal-700">
-          <Link to={`/children/${childId}`} className="hover:underline">
-            &larr; Profil anak
-          </Link>
-          <span className="text-gray-300">|</span>
-          <Link to={`/children/${childId}/milestones`} className="hover:underline">
-            Checklist Milestone
-          </Link>
-        </div>
-        <h1 className="text-2xl font-bold text-gray-900">
+        <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+          Skrining SDIDTK
+        </p>
+        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
           Skrining KPSP &amp; Red Flags — {child?.name ?? "Memuat anak…"}
         </h1>
         {data && (
-          <p className="text-sm text-gray-600">
-            Usia anak:{" "}
-            <span className="font-semibold text-gray-900">{data.childAgeMonths} bulan</span>{" "}
+          <p className="text-sm text-ink-muted">
+            Usia anak: <span className="font-semibold text-ink">{data.childAgeMonths} bulan</span>{" "}
             &middot; Jadwal KPSP disarankan:{" "}
             <span className="font-semibold text-teal-700">{data.recommendedKpspAge} bulan</span>
           </p>
@@ -150,105 +171,118 @@ export default function KpspPage() {
       </header>
 
       {feedback && (
-        <output className="block rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-800">
+        <output className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           {feedback}
         </output>
       )}
       {errorMsg && (
-        <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <p
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           {errorMsg}
         </p>
       )}
 
       {(kpspQuery.isPending || childQuery.isPending) && (
-        <p className="text-sm text-gray-500">Memuat kuesioner skrining KPSP…</p>
+        <div className="space-y-6">
+          <CardSkeleton lines={3} />
+          <Skeleton className="h-32 w-full rounded-2xl" />
+        </div>
       )}
 
       {(kpspQuery.isError || childQuery.isError) && (
-        <Card>
-          <p role="alert" className="text-sm text-rose-600">
-            Data skrining KPSP gagal dimuat.
-          </p>
-          <Button
-            onClick={() => {
-              void kpspQuery.refetch();
-              void childQuery.refetch();
-            }}
-          >
-            Coba lagi
-          </Button>
-        </Card>
+        <EmptyState
+          title="Data skrining KPSP gagal dimuat."
+          action={
+            <Button
+              onClick={() => {
+                void kpspQuery.refetch();
+                void childQuery.refetch();
+              }}
+            >
+              Coba lagi
+            </Button>
+          }
+        />
       )}
 
       {data && (
         <>
-          {/* Card 1: Status Skrining Terakhir & Tanda Bahaya (Red Flags) */}
-          <Card>
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-gray-900">
-                  Ringkasan Perkembangan &amp; Tanda Bahaya
-                </h2>
-                {data.latestScreening && (
-                  <span className="text-xs text-gray-500">
-                    Terakhir: KPSP {data.latestScreening.ageMonths} bln (
-                    {data.latestScreening.screeningDate})
-                  </span>
-                )}
-              </div>
-
-              {data.latestScreening ? (
-                <KpspStatusBadge
-                  interpretation={data.latestScreening.interpretation}
-                  yesCount={data.latestScreening.yesCount}
-                  totalQuestions={data.latestScreening.totalQuestions}
-                />
-              ) : (
-                <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-600">
-                  Belum ada riwayat skrining KPSP. Lakukan pemeriksaan singkat di bawah sesuai usia
-                  anak.
-                </div>
-              )}
-
-              {data.redFlags.length > 0 ? (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-rose-800">
-                      ⚠ {data.redFlags.length} Tanda Bahaya (Red Flag) Terdeteksi
-                    </p>
-                    <Link
-                      to={`/children/${childId}/milestones`}
-                      className="text-xs font-semibold text-rose-700 underline"
-                    >
-                      Periksa Milestone
-                    </Link>
-                  </div>
-                  <ul className="space-y-1.5 text-xs text-rose-700">
-                    {data.redFlags.slice(0, 4).map((flag) => (
-                      <li key={flag.milestoneId} className="flex items-start gap-2">
-                        <span className="font-bold">{flag.severity === "high" ? "🔴" : "🟠"}</span>
-                        <span>{flag.message}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {data.redFlags.length > 4 && (
-                    <p className="text-xs font-medium text-rose-700">
-                      +{data.redFlags.length - 4} milestone usia sebelumnya belum tercatat.
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-medium text-emerald-800">
-                  ✓ Tidak ada tanda bahaya keterlambatan dari catatan milestone usia sebelumnya.
-                </div>
+          {/* Card 1: Status Skrining Terakhir & Tanda Bahaya */}
+          <Card className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-ink">
+                Ringkasan Perkembangan &amp; Tanda Bahaya
+              </h2>
+              {data.latestScreening && (
+                <span className="text-xs text-ink-subtle tabular-nums">
+                  Terakhir: KPSP {data.latestScreening.ageMonths} bln (
+                  {data.latestScreening.screeningDate})
+                </span>
               )}
             </div>
+
+            {data.latestScreening ? (
+              <KpspStatusBadge
+                interpretation={data.latestScreening.interpretation}
+                yesCount={data.latestScreening.yesCount}
+                totalQuestions={data.latestScreening.totalQuestions}
+              />
+            ) : (
+              <div className="rounded-xl bg-surface-warm p-4 text-sm text-ink-muted">
+                Belum ada riwayat skrining KPSP. Lakukan pemeriksaan singkat di bawah sesuai usia
+                anak.
+              </div>
+            )}
+
+            {data.redFlags.length > 0 ? (
+              <div className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="inline-flex items-center gap-2 text-sm font-semibold text-rose-700">
+                    <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {data.redFlags.length} Tanda Bahaya (Red Flag) Terdeteksi
+                  </p>
+                  <Link
+                    to={`/children/${childId}/milestones`}
+                    className="text-xs font-semibold text-rose-700 underline underline-offset-2"
+                  >
+                    Periksa Milestone
+                  </Link>
+                </div>
+                <ul className="space-y-1.5 text-xs text-rose-700">
+                  {data.redFlags.slice(0, 4).map((flag) => (
+                    <li key={flag.milestoneId} className="flex items-start gap-2">
+                      <span
+                        aria-hidden="true"
+                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                          flag.severity === "high" ? "bg-rose-600" : "bg-amber-500"
+                        }`}
+                      />
+                      <span>{flag.message}</span>
+                    </li>
+                  ))}
+                </ul>
+                {data.redFlags.length > 4 && (
+                  <p className="text-xs font-medium text-rose-700">
+                    +{data.redFlags.length - 4} milestone usia sebelumnya belum tercatat.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-medium text-emerald-700">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Tidak ada tanda bahaya keterlambatan dari catatan milestone usia sebelumnya.
+              </div>
+            )}
           </Card>
 
-          {/* Card 2: Kuesioner Skrining KPSP Interaktif */}
+          {/* Card 2: Formulir KPSP Interaktif */}
           <Card>
             <form
-              className="space-y-4"
+              className="space-y-5"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!allAnswered || !activeGroup) {
@@ -263,10 +297,13 @@ export default function KpspPage() {
                 });
               }}
             >
-              <div className="space-y-2 border-b border-gray-100 pb-4">
-                <h2 className="text-base font-semibold text-gray-900">
-                  Formulir KPSP (Kemenkes SDIDTK)
-                </h2>
+              <div className="space-y-3 border-b border-line pb-4">
+                <div className="flex items-center gap-2">
+                  <ClipboardCheck className="h-5 w-5 text-teal-700" aria-hidden="true" />
+                  <h2 className="text-base font-semibold text-ink">
+                    Formulir KPSP (Kemenkes SDIDTK)
+                  </h2>
+                </div>
                 <div className="flex flex-wrap gap-1.5">
                   {data.questionGroups.map((group) => {
                     const isSelected = group.ageMonths === activeGroup?.ageMonths;
@@ -280,15 +317,18 @@ export default function KpspPage() {
                           setErrorMsg("");
                           setFeedback("");
                         }}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                           isSelected
-                            ? "border-teal-600 bg-teal-600 text-white"
+                            ? "border-teal-600 bg-teal-600 text-white shadow-sm"
                             : isRecommended
-                              ? "border-teal-300 bg-teal-50 text-teal-800 hover:bg-teal-100"
-                              : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100"
+                              ? "border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100"
+                              : "border-line bg-surface-warm text-ink-muted hover:text-ink"
                         }`}
                       >
-                        {group.ageMonths} bln{isRecommended ? " ★" : ""}
+                        <span>{group.ageMonths} bln</span>
+                        {isRecommended && (
+                          <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                        )}
                       </button>
                     );
                   })}
@@ -312,18 +352,16 @@ export default function KpspPage() {
                   return (
                     <div
                       key={question.id}
-                      className="rounded-xl border border-gray-200 bg-white p-4 space-y-3"
+                      className="space-y-3 rounded-2xl border border-line bg-surface-warm/50 p-4"
                     >
                       <div className="space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-teal-700">
-                            Pertanyaan {question.questionNumber} &middot;{" "}
-                            {DOMAIN_LABELS[question.domain]}
-                          </span>
-                        </div>
-                        <p className="text-sm font-medium text-gray-900">{question.questionText}</p>
+                        <span className="text-xs font-semibold text-teal-700">
+                          Pertanyaan {question.questionNumber} &middot;{" "}
+                          {DOMAIN_LABELS[question.domain]}
+                        </span>
+                        <p className="text-sm font-semibold text-ink">{question.questionText}</p>
                         {question.instructionText && (
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-ink-muted">
                             Petunjuk: {question.instructionText}
                           </p>
                         )}
@@ -336,7 +374,7 @@ export default function KpspPage() {
                           className={`flex-1 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors ${
                             ans === true
                               ? "border-emerald-600 bg-emerald-600 text-white"
-                              : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100"
+                              : "border-line bg-surface text-ink-muted hover:border-emerald-300 hover:text-ink"
                           }`}
                         >
                           Ya
@@ -347,7 +385,7 @@ export default function KpspPage() {
                           className={`flex-1 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors ${
                             ans === false
                               ? "border-rose-600 bg-rose-600 text-white"
-                              : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100"
+                              : "border-line bg-surface text-ink-muted hover:border-rose-300 hover:text-ink"
                           }`}
                         >
                           Tidak
@@ -375,100 +413,111 @@ export default function KpspPage() {
                 onChange={(e) => setNotes(e.target.value)}
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
-                <span className="text-xs text-gray-500">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                <span className="text-xs font-medium text-ink-subtle tabular-nums">
                   Terjawab {answeredCount} dari {questions.length} pertanyaan
                 </span>
-                <Button type="submit" disabled={submitMutation.isPending || !allAnswered}>
+                <Button
+                  type="submit"
+                  loading={submitMutation.isPending}
+                  disabled={!allAnswered}
+                >
                   {submitMutation.isPending ? "Menyimpan…" : "Simpan Hasil KPSP"}
                 </Button>
               </div>
             </form>
           </Card>
 
-          {/* Card 3: Riwayat Skrining & Panduan Stimulasi Harian */}
-          <Card>
-            <div className="space-y-4">
-              <div className="flex gap-2 border-b border-gray-100 pb-3">
-                <button
-                  type="button"
-                  onClick={() => setActiveBottomTab("history")}
-                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-                    activeBottomTab === "history"
-                      ? "bg-teal-600 text-white"
-                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                  }`}
-                >
-                  Riwayat Skrining ({data.screenings.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveBottomTab("stimulation")}
-                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-                    activeBottomTab === "stimulation"
-                      ? "bg-teal-600 text-white"
-                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                  }`}
-                >
-                  Panduan Stimulasi ({data.stimulationTips.length})
-                </button>
-              </div>
+          {/* Card 3: Riwayat Skrining & Panduan Stimulasi */}
+          <Card className="space-y-4">
+            <div className="flex gap-1 rounded-xl border border-line bg-surface-warm p-1">
+              <button
+                type="button"
+                onClick={() => setActiveBottomTab("history")}
+                className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                  activeBottomTab === "history"
+                    ? "bg-surface text-teal-800 shadow-sm"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                Riwayat Skrining ({data.screenings.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveBottomTab("stimulation")}
+                className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                  activeBottomTab === "stimulation"
+                    ? "bg-surface text-teal-800 shadow-sm"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                Panduan Stimulasi ({data.stimulationTips.length})
+              </button>
+            </div>
 
-              {activeBottomTab === "history" ? (
-                data.screenings.length === 0 ? (
-                  <p className="text-sm text-gray-500">Belum ada riwayat pemeriksaan KPSP.</p>
-                ) : (
-                  <div className="space-y-3">
-                    {data.screenings.map((item) => (
-                      <article
-                        key={item.id}
-                        className="rounded-xl border border-gray-200 p-4 space-y-2"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-semibold text-gray-900">
-                              KPSP Usia {item.ageMonths} Bulan
-                            </p>
-                            <p className="text-xs text-gray-500">Tanggal: {item.screeningDate}</p>
-                          </div>
-                          <KpspStatusBadge
-                            interpretation={item.interpretation}
-                            yesCount={item.yesCount}
-                            totalQuestions={item.totalQuestions}
-                            compact
-                          />
-                        </div>
-                        {item.notes && (
-                          <p className="text-xs italic text-gray-600">&ldquo;{item.notes}&rdquo;</p>
-                        )}
-                        <div>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(item)}
-                            className="text-xs font-medium text-rose-600 hover:underline"
-                          >
-                            Hapus riwayat
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )
+            {activeBottomTab === "history" ? (
+              data.screenings.length === 0 ? (
+                <EmptyState
+                  icon={<ClipboardCheck className="h-5 w-5" />}
+                  title="Belum ada riwayat pemeriksaan KPSP."
+                />
               ) : (
                 <div className="space-y-3">
-                  {data.stimulationTips.map((tip) => (
+                  {data.screenings.map((item) => (
                     <article
-                      key={tip.id}
-                      className="rounded-xl border border-teal-100 bg-teal-50/40 p-4 space-y-1"
+                      key={item.id}
+                      className="space-y-2 rounded-2xl border border-line bg-surface p-4"
                     >
-                      <p className="text-xs font-semibold text-teal-700">{tip.domainLabel}</p>
-                      <h3 className="text-sm font-semibold text-gray-900">{tip.title}</h3>
-                      <p className="text-xs text-gray-600 leading-relaxed">{tip.activity}</p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-semibold text-ink">
+                            KPSP Usia {item.ageMonths} Bulan
+                          </p>
+                          <p className="text-xs text-ink-subtle tabular-nums">
+                            Tanggal: {item.screeningDate}
+                          </p>
+                        </div>
+                        <KpspStatusBadge
+                          interpretation={item.interpretation}
+                          yesCount={item.yesCount}
+                          totalQuestions={item.totalQuestions}
+                          compact
+                        />
+                      </div>
+                      {item.notes && (
+                        <p className="text-xs italic text-ink-muted">&ldquo;{item.notes}&rdquo;</p>
+                      )}
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(item)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:underline"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Hapus riwayat
+                        </button>
+                      </div>
                     </article>
                   ))}
                 </div>
-              )}
-            </div>
+              )
+            ) : (
+              <div className="space-y-3">
+                {data.stimulationTips.map((tip) => (
+                  <article
+                    key={tip.id}
+                    className="space-y-1 rounded-2xl border border-teal-200/60 bg-teal-50/40 p-4"
+                  >
+                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700">
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      {tip.domainLabel}
+                    </p>
+                    <h3 className="text-sm font-semibold text-ink">{tip.title}</h3>
+                    <p className="text-xs leading-relaxed text-ink-muted">{tip.activity}</p>
+                  </article>
+                ))}
+              </div>
+            )}
           </Card>
         </>
       )}

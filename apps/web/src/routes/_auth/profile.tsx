@@ -1,7 +1,15 @@
 import type { NotificationSettings } from "@golden-age/shared";
+import { Bell, Copy, Eye, EyeOff, KeyRound, LogOut, Pencil, Send } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
+import { Card } from "../../components/ui/Card";
+import { Input } from "../../components/ui/Input";
+import { LanguageToggle } from "../../components/ui/LanguageToggle";
 import { Modal } from "../../components/ui/Modal";
+import { useToast } from "../../components/ui/Toast";
 import { changePasswordApi, updateProfileApi } from "../../features/auth/api";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useAuthStore } from "../../features/auth/store";
@@ -14,18 +22,17 @@ import {
 } from "../../features/notifications/api";
 
 export default function ProfilePage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { setAuth, accessToken } = useAuthStore();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
-  // Profile overview
   const [editingName, setEditingName] = useState(false);
   const [fullName, setFullName] = useState(user?.fullName || "");
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Password
   const [showPasswordSection, setShowPasswordSection] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -33,20 +40,15 @@ export default function ProfilePage() {
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [passwordMessage, setPasswordMessage] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
 
-  // Summary
   const [childrenCount, setChildrenCount] = useState<number | null>(null);
-  const [totalGrowthRecords] = useState<number | null>(null);
-
-  // Notifications
   const [settings, setSettings] = useState<NotificationSettings | null>(null);
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [connectingTelegram, setConnectingTelegram] = useState(false);
-  const [notificationMessage, setNotificationMessage] = useState("");
   const [notificationError, setNotificationError] = useState("");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     getChildrenApi()
@@ -55,7 +57,6 @@ export default function ProfilePage() {
     getNotificationSettingsApi()
       .then(setSettings)
       .catch(() => {});
-    // Growth summary will be fetched when API supports batch summary
   }, []);
 
   const handleTogglePref = async (key: "vaccineReminders" | "followUpReminders") => {
@@ -65,8 +66,10 @@ export default function ProfilePage() {
     try {
       const next = await updateNotificationPrefsApi({ [key]: !settings.prefs[key] });
       setSettings(next);
+      showToast("Notification preference updated.", "success");
     } catch {
       setNotificationError("Failed to update notification preferences");
+      showToast("Failed to update preferences.", "error");
     } finally {
       setSavingPrefs(false);
     }
@@ -75,12 +78,12 @@ export default function ProfilePage() {
   const handleConnectTelegram = async () => {
     setConnectingTelegram(true);
     setNotificationError("");
-    setNotificationMessage("");
     try {
       const next = await connectTelegramApi();
       setSettings(next);
     } catch {
       setNotificationError("Failed to start Telegram connection");
+      showToast("Failed to start Telegram connection.", "error");
     } finally {
       setConnectingTelegram(false);
     }
@@ -89,24 +92,25 @@ export default function ProfilePage() {
   const handleDisconnectTelegram = async (chatId: string) => {
     setConnectingTelegram(true);
     setNotificationError("");
-    setNotificationMessage("");
     try {
       const next = await disconnectTelegramApi(chatId);
       setSettings(next);
+      showToast("Telegram disconnected.", "success");
     } catch {
       setNotificationError("Failed to disconnect Telegram");
+      showToast("Failed to disconnect Telegram.", "error");
     } finally {
       setConnectingTelegram(false);
     }
   };
 
-  const [copied, setCopied] = useState(false);
   const handleCopyConnectLink = async () => {
     const url = settings?.telegram.connectUrl;
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      showToast("Link copied to clipboard.", "success");
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setNotificationError("Failed to copy link");
@@ -116,15 +120,15 @@ export default function ProfilePage() {
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setMessage("");
     setSaving(true);
     try {
       const res = await updateProfileApi({ fullName });
       if (accessToken) setAuth(res.data, accessToken);
       setEditingName(false);
-      setMessage("Profile updated");
+      showToast("Profile updated.", "success");
     } catch {
       setError("Failed to update profile");
+      showToast("Failed to update profile.", "error");
     } finally {
       setSaving(false);
     }
@@ -142,7 +146,6 @@ export default function ProfilePage() {
       return;
     }
     setPasswordError("");
-    setPasswordMessage("");
     setChangingPassword(true);
     try {
       await changePasswordApi(currentPassword, newPassword);
@@ -150,7 +153,7 @@ export default function ProfilePage() {
       setNewPassword("");
       setConfirmPassword("");
       setShowPasswordSection(false);
-      setPasswordMessage("Password changed");
+      showToast("Password changed successfully.", "success");
     } catch {
       setPasswordError("Failed to change password. Check your current password.");
     } finally {
@@ -171,339 +174,181 @@ export default function ProfilePage() {
   if (!user) return null;
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-8 space-y-6">
-      {(message || passwordMessage) && (
-        <div className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-600">
-          {message || passwordMessage}
-        </div>
-      )}
-      {(error || passwordError) && (
-        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
-          {error || passwordError}
-        </div>
-      )}
+    <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+          Account &amp; Preferences
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          {t("nav.profile")}
+        </h1>
+      </header>
 
       {/* Profile Overview */}
-      <div className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xl font-semibold text-teal-700">
+      <Card className="space-y-5">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-100 text-xl font-bold text-teal-800">
             {user.avatarUrl ? (
               <img
                 src={user.avatarUrl}
                 alt={user.fullName}
-                className="h-16 w-16 rounded-full object-cover"
+                className="h-16 w-16 object-cover"
               />
             ) : (
               initials
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-bold text-gray-900">{user.fullName}</h1>
-            <p className="text-sm text-gray-500">{user.email}</p>
-            <p className="mt-0.5 text-xs text-gray-400 capitalize">{user.role.replace("_", " ")}</p>
-          </div>
-        </div>
-        {memberSince && <p className="mt-4 text-xs text-gray-400">Member since {memberSince}</p>}
-      </div>
-
-      {/* Account Summary */}
-      <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-semibold text-gray-900">Account Summary</h2>
-        <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <div>
-            <p className="text-xs text-gray-400">Children</p>
-            <p className="mt-0.5 text-lg font-semibold text-gray-900">{childrenCount ?? "—"}</p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-400">Growth Records</p>
-            <p className="mt-0.5 text-lg font-semibold text-gray-900">
-              {totalGrowthRecords ?? "—"}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-400">Last Login</p>
-            <p className="mt-0.5 text-xs font-medium text-gray-600">Today</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Account Information */}
-      <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-gray-900">Account Information</h2>
-          {!editingName && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingName(true);
-                setFullName(user.fullName);
-              }}
-              className="text-xs font-medium text-teal-600 hover:text-teal-700"
-            >
-              Edit
-            </button>
-          )}
-        </div>
-
-        {editingName ? (
-          <Modal title="Edit profile" busy={saving} onClose={() => setEditingName(false)}>
-            {error && (
-              <p role="alert" className="text-sm text-red-600">
-                {error}
-              </p>
-            )}
-            <form onSubmit={handleUpdateProfile} className="mt-4 space-y-3">
-              <div>
-                <label htmlFor="pf-name" className="block text-xs font-medium text-gray-700">
-                  Full Name
-                </label>
-                <input
-                  id="pf-name"
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                />
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={saving || fullName === user.fullName}
-                  className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-                >
-                  {saving ? "Saving..." : "Save"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditingName(false)}
-                  className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </Modal>
-        ) : (
-          <div className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-gray-400">Full Name</span>
-              <span className="font-medium text-gray-700">{user.fullName}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-400">Email</span>
-              <span className="font-medium text-gray-700">{user.email}</span>
-            </div>
-            {user.phone ? (
-              <div className="flex justify-between">
-                <span className="text-gray-400">Phone</span>
-                <span className="font-medium text-gray-700">{user.phone}</span>
-              </div>
-            ) : null}
-            <div className="flex justify-between">
-              <span className="text-gray-400">Country</span>
-              <span className="font-medium text-gray-700">{user.countryCode}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-400">Language</span>
-              <span className="font-medium text-gray-700">
-                {user.languagePreference === "en" ? "English" : "Bahasa Indonesia"}
-              </span>
+            <h2 className="truncate text-xl font-bold text-ink">{user.fullName}</h2>
+            <p className="truncate text-sm text-ink-muted">{user.email}</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <Badge variant="teal" className="capitalize">
+                {user.role.replace("_", " ")}
+              </Badge>
+              {memberSince && (
+                <span className="text-xs text-ink-subtle">Member since {memberSince}</span>
+              )}
             </div>
           </div>
-        )}
-      </div>
-
-      {/* Security */}
-      <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-gray-900">Security</h2>
-          {!showPasswordSection && (
-            <button
-              type="button"
-              onClick={() => setShowPasswordSection(true)}
-              className="text-xs font-medium text-teal-600 hover:text-teal-700"
-            >
-              Change Password
-            </button>
-          )}
         </div>
 
-        {showPasswordSection && (
-          <Modal
-            title="Change password"
-            busy={changingPassword}
-            onClose={() => {
-              setShowPasswordSection(false);
-              setCurrentPassword("");
-              setNewPassword("");
-              setConfirmPassword("");
+        <div className="grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-3">
+          <div className="rounded-xl bg-surface-warm p-3">
+            <p className="text-xs font-medium text-ink-subtle">Children</p>
+            <p className="mt-1 text-lg font-bold tabular-nums text-ink">{childrenCount ?? "—"}</p>
+          </div>
+          <div className="rounded-xl bg-surface-warm p-3">
+            <p className="text-xs font-medium text-ink-subtle">Country</p>
+            <p className="mt-1 text-lg font-bold text-ink">{user.countryCode}</p>
+          </div>
+          <div className="col-span-2 rounded-xl bg-surface-warm p-3 sm:col-span-1">
+            <p className="text-xs font-medium text-ink-subtle">Status</p>
+            <p className="mt-1 text-sm font-semibold text-emerald-700">Active</p>
+          </div>
+        </div>
+      </Card>
+
+      {/* Account Information & Language */}
+      <Card className="space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-ink">Account Information</h2>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setEditingName(true);
+              setFullName(user.fullName);
+              setError("");
             }}
           >
-            {passwordMessage && (
-              <output className="text-sm text-teal-700">{passwordMessage}</output>
-            )}
-            {passwordError && (
-              <p role="alert" className="text-sm text-red-600">
-                {passwordError}
-              </p>
-            )}
-            <form onSubmit={handleChangePassword} className="mt-4 space-y-3">
-              <div className="relative">
-                <label htmlFor="pf-current" className="block text-xs font-medium text-gray-700">
-                  Current Password
-                </label>
-                <input
-                  id="pf-current"
-                  type={showCurrent ? "text" : "password"}
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 pr-10 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowCurrent(!showCurrent)}
-                  className="absolute right-2 top-7 text-xs text-gray-400 hover:text-gray-600"
-                  tabIndex={-1}
-                >
-                  {showCurrent ? "Hide" : "Show"}
-                </button>
-              </div>
-              <div className="relative">
-                <label htmlFor="pf-new" className="block text-xs font-medium text-gray-700">
-                  New Password
-                </label>
-                <input
-                  id="pf-new"
-                  type={showNew ? "text" : "password"}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 pr-10 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                  placeholder="At least 8 characters"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowNew(!showNew)}
-                  className="absolute right-2 top-7 text-xs text-gray-400 hover:text-gray-600"
-                  tabIndex={-1}
-                >
-                  {showNew ? "Hide" : "Show"}
-                </button>
-              </div>
-              <div className="relative">
-                <label htmlFor="pf-confirm" className="block text-xs font-medium text-gray-700">
-                  Confirm New Password
-                </label>
-                <input
-                  id="pf-confirm"
-                  type={showConfirm ? "text" : "password"}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 pr-10 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute right-2 top-7 text-xs text-gray-400 hover:text-gray-600"
-                  tabIndex={-1}
-                >
-                  {showConfirm ? "Hide" : "Show"}
-                </button>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={
-                    changingPassword || !currentPassword || !newPassword || !confirmPassword
-                  }
-                  className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-                >
-                  {changingPassword ? "Changing..." : "Update Password"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPasswordSection(false);
-                    setCurrentPassword("");
-                    setNewPassword("");
-                    setConfirmPassword("");
-                  }}
-                  className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </Modal>
-        )}
-      </div>
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            Edit
+          </Button>
+        </div>
 
-      {/* Notifications */}
-      <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-semibold text-gray-900">Notifications</h2>
+        <dl className="divide-y divide-line text-sm">
+          <div className="flex items-center justify-between py-2.5">
+            <dt className="text-ink-subtle">Full Name</dt>
+            <dd className="font-medium text-ink">{user.fullName}</dd>
+          </div>
+          <div className="flex items-center justify-between py-2.5">
+            <dt className="text-ink-subtle">Email</dt>
+            <dd className="font-medium text-ink">{user.email}</dd>
+          </div>
+          {user.phone && (
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-ink-subtle">Phone</dt>
+              <dd className="font-medium text-ink">{user.phone}</dd>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+            <dt className="text-ink-subtle">{t("common.language")}</dt>
+            <dd>
+              <LanguageToggle />
+            </dd>
+          </div>
+        </dl>
 
-        <div className="mt-3 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
+          <div className="flex items-center gap-2 text-sm font-medium text-ink">
+            <KeyRound className="h-4 w-4 text-teal-700" aria-hidden="true" />
+            <span>Password &amp; Security</span>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setShowPasswordSection(true)}>
+            Change Password
+          </Button>
+        </div>
+      </Card>
+
+      {/* Notifications & Telegram */}
+      <Card className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Bell className="h-5 w-5 text-teal-700" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-ink">Notifications &amp; Telegram</h2>
+        </div>
+
+        <div className="space-y-3">
           {settings?.telegram.bindings.map((b) => (
-            <div key={b.chatId} className="flex items-center justify-between">
+            <div
+              key={b.chatId}
+              className="flex items-center justify-between gap-3 rounded-xl bg-surface-warm p-3"
+            >
               <div>
-                <p className="text-sm font-medium text-gray-700">
+                <p className="text-sm font-semibold text-ink">
                   {b.username ? `@${b.username}` : "Telegram"}
                 </p>
-                <p className="text-xs text-gray-400">Connected</p>
+                <p className="text-xs text-emerald-700">Connected</p>
               </div>
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => handleDisconnectTelegram(b.chatId)}
                 disabled={connectingTelegram}
-                className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
               >
                 Disconnect
-              </button>
+              </Button>
             </div>
           ))}
 
-          {settings?.telegram.connectUrl ? (
-            <div className="rounded-lg border border-teal-100 bg-teal-50/50 p-3">
-              <p className="text-xs text-gray-500">
+          {settings?.telegram.connectUrl && (
+            <div className="space-y-2 rounded-xl border border-teal-200/70 bg-teal-50/50 p-3">
+              <p className="text-xs text-ink-muted">
                 Open this link in Telegram and press Start to finish connecting:
               </p>
-              <div className="mt-2 flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate font-mono text-xs text-teal-700">
+              <div className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate font-mono text-xs text-teal-800">
                   {settings.telegram.connectUrl}
                 </span>
-                <button
-                  type="button"
-                  onClick={handleCopyConnectLink}
-                  className="shrink-0 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
-                >
+                <Button size="sm" onClick={handleCopyConnectLink}>
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   {copied ? "Copied!" : "Copy"}
-                </button>
+                </Button>
               </div>
             </div>
-          ) : null}
+          )}
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={handleConnectTelegram}
-            disabled={connectingTelegram}
-            className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+            loading={connectingTelegram}
           >
-            {connectingTelegram
-              ? "Connecting..."
-              : settings?.telegram.bindings.length
-                ? "Connect another Telegram"
-                : "Connect Telegram"}
-          </button>
+            <Send className="h-3.5 w-3.5" aria-hidden="true" />
+            {settings?.telegram.bindings.length ? "Connect another Telegram" : "Connect Telegram"}
+          </Button>
 
-          {notificationMessage && <p className="text-xs text-teal-700">{notificationMessage}</p>}
-          {notificationError && <p className="text-xs text-red-600">{notificationError}</p>}
+          {notificationError && (
+            <p role="alert" className="text-xs font-medium text-rose-600">
+              {notificationError}
+            </p>
+          )}
         </div>
 
-        <div className="mt-4 space-y-3 border-t border-gray-100 pt-4">
-          <div className="flex items-center justify-between">
+        <div className="space-y-3 border-t border-line pt-4">
+          <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-medium text-gray-500">Vaccination Reminders</p>
-              <p className="text-xs text-gray-300">Upcoming and missed vaccine doses</p>
+              <p className="text-sm font-medium text-ink">Vaccination Reminders</p>
+              <p className="text-xs text-ink-subtle">Upcoming and missed vaccine doses</p>
             </div>
             <button
               type="button"
@@ -511,21 +356,21 @@ export default function ProfilePage() {
               aria-checked={settings?.prefs.vaccineReminders ?? false}
               disabled={savingPrefs || !settings}
               onClick={() => handleTogglePref("vaccineReminders")}
-              className={`relative h-5 w-9 rounded-full transition-colors disabled:opacity-50 ${
-                settings?.prefs.vaccineReminders ? "bg-teal-600" : "bg-gray-200"
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+                settings?.prefs.vaccineReminders ? "bg-teal-600" : "bg-line-strong"
               }`}
             >
               <span
-                className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
-                  settings?.prefs.vaccineReminders ? "translate-x-4" : "translate-x-0.5"
+                className={`absolute top-1 h-4 w-4 rounded-full bg-surface shadow-sm transition-transform ${
+                  settings?.prefs.vaccineReminders ? "translate-x-5" : "translate-x-1"
                 }`}
               />
             </button>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-medium text-gray-500">Follow-up Reminders</p>
-              <p className="text-xs text-gray-300">Medical follow-up visit dates</p>
+              <p className="text-sm font-medium text-ink">Follow-up Reminders</p>
+              <p className="text-xs text-ink-subtle">Medical follow-up visit dates</p>
             </div>
             <button
               type="button"
@@ -533,54 +378,164 @@ export default function ProfilePage() {
               aria-checked={settings?.prefs.followUpReminders ?? false}
               disabled={savingPrefs || !settings}
               onClick={() => handleTogglePref("followUpReminders")}
-              className={`relative h-5 w-9 rounded-full transition-colors disabled:opacity-50 ${
-                settings?.prefs.followUpReminders ? "bg-teal-600" : "bg-gray-200"
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+                settings?.prefs.followUpReminders ? "bg-teal-600" : "bg-line-strong"
               }`}
             >
               <span
-                className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
-                  settings?.prefs.followUpReminders ? "translate-x-4" : "translate-x-0.5"
+                className={`absolute top-1 h-4 w-4 rounded-full bg-surface shadow-sm transition-transform ${
+                  settings?.prefs.followUpReminders ? "translate-x-5" : "translate-x-1"
                 }`}
               />
             </button>
           </div>
         </div>
-      </div>
-
-      {/* Support */}
-      <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-semibold text-gray-900">Support</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-          {[
-            { label: "Help Center", href: "#" },
-            { label: "Contact Support", href: "#" },
-            { label: "Privacy Policy", href: "#" },
-            { label: "Terms of Service", href: "#" },
-          ].map((item) => (
-            <a
-              key={item.label}
-              href={item.href}
-              className="rounded-lg border border-gray-100 px-3 py-2 text-xs font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700"
-            >
-              {item.label}
-            </a>
-          ))}
-        </div>
-      </div>
+      </Card>
 
       {/* Sign Out */}
-      <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-        <button
-          type="button"
+      <div className="flex justify-end">
+        <Button
+          variant="danger"
           onClick={() => {
             useAuthStore.getState().clearAuth();
             navigate("/");
           }}
-          className="w-full rounded-lg bg-red-50 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-100"
         >
-          Sign Out
-        </button>
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          {t("common.signOut")}
+        </Button>
       </div>
+
+      {/* Edit Profile Modal */}
+      {editingName && (
+        <Modal title="Edit profile" busy={saving} onClose={() => setEditingName(false)}>
+          {error && (
+            <p role="alert" className="text-sm font-medium text-rose-600">
+              {error}
+            </p>
+          )}
+          <form onSubmit={handleUpdateProfile} className="space-y-4">
+            <Input
+              id="pf-name"
+              label="Full Name"
+              type="text"
+              required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+            />
+            <div className="flex justify-end gap-2 border-t border-line pt-4">
+              <Button variant="outline" onClick={() => setEditingName(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={saving} disabled={fullName === user.fullName}>
+                {saving ? "Saving..." : "Save"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* Change Password Modal */}
+      {showPasswordSection && (
+        <Modal
+          title="Change password"
+          busy={changingPassword}
+          onClose={() => {
+            setShowPasswordSection(false);
+            setCurrentPassword("");
+            setNewPassword("");
+            setConfirmPassword("");
+            setPasswordError("");
+          }}
+        >
+          {passwordError && (
+            <p role="alert" className="text-sm font-medium text-rose-600">
+              {passwordError}
+            </p>
+          )}
+          <form onSubmit={handleChangePassword} className="space-y-4">
+            <div className="relative">
+              <Input
+                id="pf-current"
+                label="Current Password"
+                type={showCurrent ? "text" : "password"}
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="pr-11"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCurrent(!showCurrent)}
+                aria-label={showCurrent ? "Hide current password" : "Show current password"}
+                className="absolute right-3 top-9 text-ink-subtle hover:text-ink"
+                tabIndex={-1}
+              >
+                {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            <div className="relative">
+              <Input
+                id="pf-new"
+                label="New Password"
+                type={showNew ? "text" : "password"}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                className="pr-11"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNew(!showNew)}
+                aria-label={showNew ? "Hide new password" : "Show new password"}
+                className="absolute right-3 top-9 text-ink-subtle hover:text-ink"
+                tabIndex={-1}
+              >
+                {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            <div className="relative">
+              <Input
+                id="pf-confirm"
+                label="Confirm New Password"
+                type={showConfirm ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="pr-11"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm(!showConfirm)}
+                aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
+                className="absolute right-3 top-9 text-ink-subtle hover:text-ink"
+                tabIndex={-1}
+              >
+                {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-line pt-4">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowPasswordSection(false);
+                  setCurrentPassword("");
+                  setNewPassword("");
+                  setConfirmPassword("");
+                  setPasswordError("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                loading={changingPassword}
+                disabled={!currentPassword || !newPassword || !confirmPassword}
+              >
+                Update Password
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

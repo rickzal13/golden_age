@@ -1,9 +1,12 @@
+import type { ReactNode } from "react";
+import { ProgressBar } from "./ProgressBar";
+
 interface MilestoneProgressBarProps {
   label: string;
   achieved: number;
   total: number;
   percentage: number;
-  icon?: string;
+  icon?: ReactNode;
 }
 
 export function MilestoneProgressBar({
@@ -14,24 +17,25 @@ export function MilestoneProgressBar({
   icon,
 }: MilestoneProgressBarProps) {
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-xs">
-        <span className="flex items-center gap-1.5 font-medium text-gray-700">
-          {icon && <span>{icon}</span>}
-          {label}
+    <div className="space-y-2 rounded-xl bg-surface-warm p-3">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="flex items-center gap-1.5 font-semibold text-ink">
+          {icon && (
+            <span aria-hidden="true" className="text-teal-700">
+              {icon}
+            </span>
+          )}
+          <span>{label}</span>
         </span>
-        <span className="font-semibold text-gray-600">
+        <span className="font-semibold tabular-nums text-ink-muted">
           {achieved}/{total} ({percentage}%)
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
-        <div
-          className={`h-full transition-all duration-300 ${
-            percentage === 100 ? "bg-emerald-500" : "bg-teal-600"
-          }`}
-          style={{ width: `${Math.min(percentage, 100)}%` }}
-        />
-      </div>
+      <ProgressBar
+        value={percentage}
+        label={label}
+        tone={percentage === 100 ? "emerald" : "teal"}
+      />
     </div>
   );
 }

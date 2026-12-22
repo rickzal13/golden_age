@@ -17,7 +17,7 @@ interface GrowthRecord {
   createdAt: string;
 }
 
-interface ChartData {
+export interface ChartData {
   points: Array<{
     date: string;
     ageMonths: number;

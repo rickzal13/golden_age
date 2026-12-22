@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./app";
+import "./lib/i18n";
 import "./styles/globals.css";
 
 const root = document.getElementById("root");

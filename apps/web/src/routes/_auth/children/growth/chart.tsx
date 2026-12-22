@@ -1,140 +1,254 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Activity, ArrowLeft, Plus } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Card } from "../../../../components/ui/Card";
+import { EmptyState } from "../../../../components/ui/EmptyState";
 import { GrowthSummaryCard } from "../../../../components/ui/GrowthSummaryCard";
-import { getChartDataApi } from "../../../../features/growth/api";
+import { CardSkeleton, Skeleton } from "../../../../components/ui/Skeleton";
+import { type ChartData, getChartDataApi } from "../../../../features/growth/api";
 import { useGrowthSummary } from "../../../../features/growth/hooks/useGrowthSummary";
 
-interface Point {
+interface MergedRow {
   ageMonths: number;
-  value: number;
-  date: string;
-  percentile: number | null;
-  statusColor: string | null;
+  p3?: number;
+  p15?: number;
+  p50?: number;
+  p85?: number;
+  p97?: number;
+  childValue?: number;
+  childDate?: string;
+  childPercentile?: number | null;
+  childStatusColor?: string | null;
+}
+
+const CURVE_META: Record<number, { color: string; dash?: string; width: number; label: string }> = {
+  3: { color: "#fb7185", dash: "4 4", width: 1.25, label: "3rd" },
+  15: { color: "#fbbf24", dash: "4 4", width: 1.25, label: "15th" },
+  50: { color: "#10b981", width: 1.75, label: "50th" },
+  85: { color: "#fbbf24", dash: "4 4", width: 1.25, label: "85th" },
+  97: { color: "#fb7185", dash: "4 4", width: 1.25, label: "97th" },
+};
+
+const CHART_TABS = [
+  { key: "wfa", label: "Weight", fullLabel: "Weight-for-Age", unit: "kg" },
+  { key: "hfa", label: "Height", fullLabel: "Height-for-Age", unit: "cm" },
+  { key: "hcfa", label: "Head", fullLabel: "Head Circumference", unit: "cm" },
+] as const;
+
+function getDotFill(color: string | null | undefined): string {
+  if (color === "green") return "#10b981";
+  if (color === "yellow") return "#f59e0b";
+  if (color === "red") return "#f43f5e";
+  return "#0d9488";
+}
+
+function getStatusText(color: string | null | undefined): { label: string; className: string } {
+  if (color === "green") return { label: "Healthy Range", className: "text-emerald-700" };
+  if (color === "yellow") return { label: "Needs Attention", className: "text-amber-700" };
+  return { label: "Below Range", className: "text-rose-700" };
+}
+
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload?: MergedRow }>;
+  chartLabel: string;
+  unit: string;
+}
+
+function GrowthTooltip({ active, payload, chartLabel, unit }: CustomTooltipProps) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0]?.payload;
+  if (!row) return null;
+
+  const hasChildPoint = typeof row.childValue === "number";
+  const status = row.childStatusColor ? getStatusText(row.childStatusColor) : null;
+
+  return (
+    <div className="rounded-xl border border-line bg-surface p-3 text-xs shadow-md">
+      {hasChildPoint ? (
+        <div className="space-y-1">
+          {row.childDate && (
+            <p className="font-semibold text-ink">
+              {new Date(row.childDate).toLocaleDateString()}
+            </p>
+          )}
+          <p className="font-bold tabular-nums text-teal-800">
+            {chartLabel.split("-")[0]}: {row.childValue} {unit}
+          </p>
+          <p className="tabular-nums text-ink-muted">Age: {row.ageMonths} months</p>
+          {row.childPercentile != null && (
+            <p className="tabular-nums text-ink-muted">WHO: {row.childPercentile}th percentile</p>
+          )}
+          {status && <p className={`font-semibold ${status.className}`}>{status.label}</p>}
+        </div>
+      ) : (
+        <div className="space-y-1">
+          <p className="font-semibold text-ink tabular-nums">Age: {row.ageMonths} months</p>
+          {row.p50 != null && (
+            <p className="tabular-nums text-emerald-700">
+              WHO 50th: {row.p50.toFixed(1)} {unit}
+            </p>
+          )}
+          {row.p3 != null && row.p97 != null && (
+            <p className="tabular-nums text-ink-subtle">
+              Range (3rd–97th): {row.p3.toFixed(1)}–{row.p97.toFixed(1)} {unit}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface ChildDotProps {
+  cx?: number;
+  cy?: number;
+  payload?: MergedRow;
+}
+
+function ChildMeasurementDot({ cx, cy, payload }: ChildDotProps) {
+  if (cx == null || cy == null || typeof payload?.childValue !== "number") return null;
+  return (
+    <circle
+      cx={cx}
+      cy={cy}
+      r={5}
+      fill={getDotFill(payload.childStatusColor)}
+      stroke="#ffffff"
+      strokeWidth={2}
+    />
+  );
 }
 
 export default function GrowthChartPage() {
   const { childId, chartType } = useParams<{ childId: string; chartType: string }>();
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [chartData, setChartData] = useState<any>(null);
+  const [chartData, setChartData] = useState<ChartData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tooltip, setTooltip] = useState<Point | null>(null);
-  const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
+  const [error, setError] = useState(false);
 
   const { summary } = useGrowthSummary(childId);
 
   useEffect(() => {
     if (!childId || !chartType) return;
+    setLoading(true);
+    setError(false);
     getChartDataApi(childId, chartType)
       .then((res) => {
         setChartData(res.data);
-        setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
   }, [childId, chartType]);
 
-  useEffect(() => {
-    if (chartData) drawChart(canvasRef.current, chartData);
+  const activeTab = CHART_TABS.find((t) => t.key === chartType) ?? CHART_TABS[0];
+
+  const { rows, maxAge, yDomain } = useMemo(() => {
+    if (!chartData) {
+      return { rows: [] as MergedRow[], maxAge: 24, yDomain: [0, 20] as [number, number] };
+    }
+
+    const byAge = new Map<number, MergedRow>();
+    const ensure = (age: number) => {
+      const key = Number(age.toFixed(2));
+      let row = byAge.get(key);
+      if (!row) {
+        row = { ageMonths: key };
+        byAge.set(key, row);
+      }
+      return row;
+    };
+
+    let minV = Number.POSITIVE_INFINITY;
+    let maxV = Number.NEGATIVE_INFINITY;
+    let maxA = 0;
+
+    for (const curve of chartData.percentileCurves) {
+      const prop = `p${curve.percentile}` as "p3" | "p15" | "p50" | "p85" | "p97";
+      for (const p of curve.points) {
+        const row = ensure(p.age_months);
+        row[prop] = p.value;
+        minV = Math.min(minV, p.value);
+        maxV = Math.max(maxV, p.value);
+        maxA = Math.max(maxA, p.age_months);
+      }
+    }
+
+    for (const p of chartData.points) {
+      const row = ensure(p.ageMonths);
+      row.childValue = p.value;
+      row.childDate = p.date;
+      row.childPercentile = p.percentile;
+      row.childStatusColor = p.statusColor;
+      minV = Math.min(minV, p.value - 0.5);
+      maxV = Math.max(maxV, p.value + 0.5);
+      maxA = Math.max(maxA, p.ageMonths);
+    }
+
+    const sorted = [...byAge.values()].sort((a, b) => a.ageMonths - b.ageMonths);
+    const domainMin = Number.isFinite(minV) ? Math.max(0, Math.floor(minV)) : 0;
+    const domainMax = Number.isFinite(maxV) ? Math.ceil(maxV) : 20;
+
+    return {
+      rows: sorted,
+      maxAge: maxA > 0 ? Math.ceil(maxA) : 24,
+      yDomain: [domainMin, domainMax] as [number, number],
+    };
   }, [chartData]);
 
-  const findNearestPoint = useCallback(
-    (mx: number, my: number) => {
-      if (!chartData || !canvasRef.current) return;
-      const canvas = canvasRef.current;
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-      const cx = mx * scaleX;
-      const cy = my * scaleY;
-
-      // Recalculate ranges
-      const W = canvas.width,
-        H = canvas.height;
-      const pad = { top: 30, right: 30, bottom: 40, left: 60 };
-      const pw = W - pad.left - pad.right,
-        ph = H - pad.top - pad.bottom;
-
-      let minV = Number.POSITIVE_INFINITY,
-        maxV = Number.NEGATIVE_INFINITY;
-      for (const c of chartData.percentileCurves) {
-        for (const p of c.points) {
-          minV = Math.min(minV, p.value);
-          maxV = Math.max(maxV, p.value);
-        }
-      }
-      for (const p of chartData.points) {
-        minV = Math.min(minV, p.value - 0.5);
-        maxV = Math.max(maxV, p.value + 0.5);
-      }
-      const vRange = maxV - minV;
-      const maxAge = Math.max(
-        ...(chartData.percentileCurves[0]?.points.map((p: any) => p.age_months) || [24]),
-      );
-
-      const toX = (age: number) => pad.left + (age / maxAge) * pw;
-      const toY = (v: number) => pad.top + ph - ((v - minV) / vRange) * ph;
-
-      // Find nearest point within threshold
-      let nearest: Point | null = null;
-      let minDist = Number.POSITIVE_INFINITY;
-      for (const p of chartData.points) {
-        const px = toX(p.ageMonths),
-          py = toY(p.value);
-        const dist = Math.sqrt((cx - px) ** 2 + (cy - py) ** 2);
-        if (dist < 40 && dist < minDist) {
-          minDist = dist;
-          nearest = p;
-        }
-      }
-      if (nearest) {
-        setTooltip(nearest);
-        setTooltipPos({ x: mx, y: my - 80 });
-      } else {
-        setTooltip(null);
-      }
-    },
-    [chartData],
-  );
-
-  const handleCanvasMove = (e: React.MouseEvent | React.TouchEvent) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    let clientX: number, clientY: number;
-    if ("touches" in e) {
-      if (e.touches.length === 0) return;
-      clientX = e.touches[0]!.clientX;
-      clientY = e.touches[0]!.clientY;
-    } else {
-      clientX = e.clientX;
-      clientY = e.clientY;
-    }
-    findNearestPoint(clientX - rect.left, clientY - rect.top);
-  };
-
-  const handleCanvasLeave = () => setTooltip(null);
-
-  if (loading)
+  if (loading) {
     return (
-      <div className="flex justify-center py-20">
-        <p className="text-sm text-gray-500">Loading chart...</p>
+      <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
+        <Skeleton className="h-4 w-32" />
+        <CardSkeleton lines={2} />
+        <CardSkeleton lines={6} />
       </div>
     );
-
-  const chartLabel =
-    chartType === "wfa"
-      ? "Weight-for-Age"
-      : chartType === "hfa"
-        ? "Height-for-Age"
-        : "Head Circumference";
+  }
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-8">
+    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
       <Link
         to={`/children/${childId}/growth`}
-        className="mb-4 inline-block text-sm text-gray-400 hover:text-gray-600"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-teal-700"
       >
-        &larr; Back to records
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back to records
       </Link>
+
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+            WHO Growth Standards
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            {activeTab.fullLabel}
+          </h1>
+        </div>
+        <div className="flex rounded-xl border border-line bg-surface-warm p-1">
+          {CHART_TABS.map((ct) => (
+            <Link
+              key={ct.key}
+              to={`/children/${childId}/growth/chart/${ct.key}`}
+              className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                chartType === ct.key
+                  ? "bg-surface text-teal-800 shadow-sm"
+                  : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              {ct.label}
+            </Link>
+          ))}
+        </div>
+      </header>
 
       <GrowthSummaryCard
         latestWeight={summary.latestWeight}
@@ -143,179 +257,123 @@ export default function GrowthChartPage() {
         totalRecords={summary.totalRecords}
       />
 
-      <h1 className="mt-6 text-2xl font-bold text-gray-900">{chartLabel}</h1>
-      <div className="mt-3 flex gap-2">
-        {["wfa", "hfa", "hcfa"].map((ct) => (
-          <Link
-            key={ct}
-            to={`/children/${childId}/growth/chart/${ct}`}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${chartType === ct ? "bg-teal-100 text-teal-700" : "bg-gray-50 text-gray-500 hover:bg-gray-100"}`}
-          >
-            {ct === "wfa" ? "Weight" : ct === "hfa" ? "Height" : "Head"}
-          </Link>
-        ))}
-      </div>
-
-      {chartData?.points?.length === 0 ? (
-        <div className="mt-10 rounded-xl border border-dashed border-gray-200 bg-white px-6 py-12 text-center">
-          <div className="text-3xl mb-3">📊</div>
-          <p className="text-sm font-medium text-gray-900">No chart data available</p>
-          <p className="mt-1 text-sm text-gray-500">
-            Add your first{" "}
-            {chartType === "wfa" ? "weight" : chartType === "hfa" ? "height" : "head circumference"}{" "}
-            measurement
-          </p>
-          <Link
-            to={`/children/${childId}/growth?add=true`}
-            className="mt-4 inline-block rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
-          >
-            Add Measurement
-          </Link>
-        </div>
-      ) : (
-        <div className="relative mt-6 rounded-xl border border-gray-100 bg-white p-4">
-          <canvas
-            ref={canvasRef}
-            width={700}
-            height={420}
-            className="w-full h-auto touch-none"
-            onMouseMove={handleCanvasMove}
-            onMouseLeave={handleCanvasLeave}
-            onTouchStart={handleCanvasMove}
-            onTouchMove={handleCanvasMove}
-            onTouchEnd={handleCanvasLeave}
-          />
-          {tooltip && (
-            <div
-              className="pointer-events-none absolute z-20 rounded-lg border border-gray-200 bg-white px-3 py-2 shadow-md text-xs"
-              style={{
-                left: Math.min(tooltipPos.x, window.innerWidth - 200),
-                top: Math.max(tooltipPos.y, 10),
-              }}
+      {error ? (
+        <EmptyState
+          title="Unable to load growth chart."
+          description="Please check your connection and try again."
+          action={
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
             >
-              <p className="font-medium text-gray-900">
-                {new Date(tooltip.date).toLocaleDateString()}
-              </p>
-              <p className="text-gray-500">
-                {chartLabel.split("-")[0]}: {tooltip.value} {chartType === "wfa" ? "kg" : "cm"}
-              </p>
-              <p className="text-gray-500">Age: {tooltip.ageMonths} months</p>
-              {tooltip.percentile && (
-                <p className="text-gray-500">WHO: {tooltip.percentile}th percentile</p>
-              )}
-              {tooltip.statusColor && (
-                <p
-                  className={
-                    tooltip.statusColor === "green"
-                      ? "text-emerald-600"
-                      : tooltip.statusColor === "yellow"
-                        ? "text-amber-600"
-                        : "text-red-600"
+              Retry
+            </button>
+          }
+        />
+      ) : !chartData?.points?.length ? (
+        <EmptyState
+          icon={<Activity className="h-6 w-6" />}
+          title="No chart data available"
+          description={`Add your first ${activeTab.label.toLowerCase()} measurement to plot it against WHO percentiles.`}
+          action={
+            <Link
+              to={`/children/${childId}/growth?add=true`}
+              className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add Measurement
+            </Link>
+          }
+        />
+      ) : (
+        <Card className="space-y-4">
+          <div className="h-[320px] w-full sm:h-[420px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={rows} margin={{ top: 12, right: 16, left: 0, bottom: 12 }}>
+                <CartesianGrid stroke="#e8e4dc" strokeDasharray="3 3" vertical={false} />
+                <XAxis
+                  dataKey="ageMonths"
+                  type="number"
+                  domain={[0, maxAge]}
+                  tick={{ fill: "#788582", fontSize: 11 }}
+                  tickLine={false}
+                  axisLine={{ stroke: "#e8e4dc" }}
+                  label={{
+                    value: "Age (months)",
+                    position: "insideBottom",
+                    offset: -6,
+                    fill: "#788582",
+                    fontSize: 11,
+                  }}
+                />
+                <YAxis
+                  domain={yDomain}
+                  tick={{ fill: "#788582", fontSize: 11 }}
+                  tickLine={false}
+                  axisLine={false}
+                  width={42}
+                  unit={` ${activeTab.unit}`}
+                />
+                <Tooltip
+                  content={
+                    <GrowthTooltip chartLabel={activeTab.fullLabel} unit={activeTab.unit} />
                   }
-                >
-                  {tooltip.statusColor === "green"
-                    ? "Healthy Range"
-                    : tooltip.statusColor === "yellow"
-                      ? "Needs Attention"
-                      : "Below Range"}
-                </p>
-              )}
-            </div>
-          )}
-          <div className="mt-3 flex justify-center gap-6 text-xs text-gray-400">
-            {[3, 15, 50, 85, 97].map((p) => (
-              <span key={p}>— {p}th</span>
-            ))}
+                />
+                {([3, 15, 50, 85, 97] as const).map((pct) => {
+                  const meta = CURVE_META[pct];
+                  if (!meta) return null;
+                  return (
+                    <Line
+                      key={pct}
+                      type="monotone"
+                      dataKey={`p${pct}`}
+                      name={`${meta.label} percentile`}
+                      stroke={meta.color}
+                      strokeWidth={meta.width}
+                      strokeDasharray={meta.dash}
+                      dot={false}
+                      activeDot={false}
+                      connectNulls
+                      isAnimationActive={false}
+                    />
+                  );
+                })}
+                <Line
+                  type="monotone"
+                  dataKey="childValue"
+                  name="Child"
+                  stroke="#0d9488"
+                  strokeWidth={2.5}
+                  connectNulls
+                  dot={<ChildMeasurementDot />}
+                  activeDot={{ r: 7, fill: "#0d9488", stroke: "#ffffff", strokeWidth: 2 }}
+                  isAnimationActive={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
-        </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-line pt-4 text-xs text-ink-muted">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-teal-800">
+              <span className="h-2.5 w-2.5 rounded-full bg-teal-600" aria-hidden="true" />
+              Child measurements
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-0.5 w-4 rounded bg-emerald-500" aria-hidden="true" />
+              50th (median)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-0.5 w-4 rounded border-t-2 border-dashed border-amber-400" aria-hidden="true" />
+              15th / 85th
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-0.5 w-4 rounded border-t-2 border-dashed border-rose-400" aria-hidden="true" />
+              3rd / 97th
+            </span>
+          </div>
+        </Card>
       )}
     </div>
   );
-}
-
-function drawChart(canvas: HTMLCanvasElement | null, data: any) {
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-
-  const W = canvas.width,
-    H = canvas.height;
-  const pad = { top: 30, right: 30, bottom: 40, left: 60 };
-  const pw = W - pad.left - pad.right,
-    ph = H - pad.top - pad.bottom;
-  ctx.clearRect(0, 0, W, H);
-
-  let minV = Number.POSITIVE_INFINITY,
-    maxV = Number.NEGATIVE_INFINITY;
-  for (const c of data.percentileCurves) {
-    for (const p of c.points) {
-      minV = Math.min(minV, p.value);
-      maxV = Math.max(maxV, p.value);
-    }
-  }
-  for (const p of data.points) {
-    minV = Math.min(minV, p.value - 0.5);
-    maxV = Math.max(maxV, p.value + 0.5);
-  }
-  const vRange = maxV - minV;
-  const maxAge = Math.max(
-    ...(data.percentileCurves[0]?.points.map((p: any) => p.age_months) || [24]),
-  );
-
-  const toX = (age: number) => pad.left + (age / maxAge) * pw;
-  const toY = (v: number) => pad.top + ph - ((v - minV) / vRange) * ph;
-
-  ctx.strokeStyle = "#e5e7eb";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(pad.left, pad.top);
-  ctx.lineTo(pad.left, H - pad.bottom);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(pad.left, H - pad.bottom);
-  ctx.lineTo(W - pad.right, H - pad.bottom);
-  ctx.stroke();
-
-  ctx.fillStyle = "#9ca3af";
-  ctx.font = "10px sans-serif";
-  for (let i = 0; i <= 4; i++) {
-    const v = minV + (vRange * i) / 4;
-    ctx.fillText(v.toFixed(1), 5, toY(v) + 4);
-  }
-  for (let i = 0; i <= maxAge; i += 3) {
-    ctx.fillText(i.toString(), toX(i) - 5, H - pad.bottom + 16);
-  }
-
-  const pctColors = ["#fca5a5", "#fcd34d", "#34d399", "#fcd34d", "#fca5a5"];
-  for (let ci = 0; ci < data.percentileCurves.length; ci++) {
-    const curve = data.percentileCurves[ci];
-    ctx.strokeStyle = pctColors[ci]!;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    for (let i = 0; i < curve.points.length; i++) {
-      if (i === 0) ctx.moveTo(toX(curve.points[i].age_months), toY(curve.points[i].value));
-      else ctx.lineTo(toX(curve.points[i].age_months), toY(curve.points[i].value));
-    }
-    ctx.stroke();
-  }
-
-  for (const p of data.points) {
-    const color =
-      p.statusColor === "green" ? "#10b981" : p.statusColor === "yellow" ? "#f59e0b" : "#ef4444";
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(toX(p.ageMonths), toY(p.value), 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  if (data.points.length > 1) {
-    ctx.strokeStyle = "#0d9488";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let i = 0; i < data.points.length; i++) {
-      if (i === 0) ctx.moveTo(toX(data.points[i].ageMonths), toY(data.points[i].value));
-      else ctx.lineTo(toX(data.points[i].ageMonths), toY(data.points[i].value));
-    }
-    ctx.stroke();
-  }
 }

@@ -1,8 +1,16 @@
+import { Activity, ArrowLeft, LineChart, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Badge } from "../../../../components/ui/Badge";
+import { Button } from "../../../../components/ui/Button";
+import { Card } from "../../../../components/ui/Card";
 import { ConfirmationDialog } from "../../../../components/ui/ConfirmationDialog";
+import { EmptyState } from "../../../../components/ui/EmptyState";
 import { GrowthSummaryCard } from "../../../../components/ui/GrowthSummaryCard";
+import { Input } from "../../../../components/ui/Input";
 import { Modal } from "../../../../components/ui/Modal";
+import { CardSkeleton, Skeleton } from "../../../../components/ui/Skeleton";
+import { useToast } from "../../../../components/ui/Toast";
 import {
   createGrowthRecordApi,
   deleteGrowthRecordApi,
@@ -11,7 +19,7 @@ import {
 } from "../../../../features/growth/api";
 import { useGrowthSummary } from "../../../../features/growth/hooks/useGrowthSummary";
 
-interface Record {
+interface GrowthRecordItem {
   id: string;
   type: string;
   value: string;
@@ -24,22 +32,30 @@ interface Record {
 }
 
 const TABS = [
-  { key: "weight", label: "Weight" },
-  { key: "height", label: "Height" },
-  { key: "head_circumference", label: "Head" },
+  { key: "weight", label: "Weight", unit: "kg" },
+  { key: "height", label: "Height", unit: "cm" },
+  { key: "head_circumference", label: "Head", unit: "cm" },
 ] as const;
+
+function StatusDot({ color }: { color: string | null }) {
+  if (!color) return null;
+  const bg =
+    color === "green" ? "bg-emerald-500" : color === "yellow" ? "bg-amber-500" : "bg-rose-500";
+  return <span aria-hidden="true" className={`inline-block h-2 w-2 rounded-full ${bg}`} />;
+}
 
 export default function ChildGrowthPage() {
   const { childId } = useParams<{ childId: string }>();
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [searchParams] = useSearchParams();
-  const [records, setRecords] = useState<Record[]>([]);
+  const [records, setRecords] = useState<GrowthRecordItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string>("weight");
   const [showForm, setShowForm] = useState(searchParams.get("add") === "true");
   const [showEditModal, setShowEditModal] = useState(false);
-  const [editingRecord, setEditingRecord] = useState<Record | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Record | null>(null);
+  const [editingRecord, setEditingRecord] = useState<GrowthRecordItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<GrowthRecordItem | null>(null);
   const [type, setType] = useState("weight");
   const [value, setValue] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0] ?? "");
@@ -63,9 +79,10 @@ export default function ChildGrowthPage() {
   }, [fetchRecords]);
 
   const filteredRecords = records.filter((r) => r.type === activeTab);
+  const currentTab = TABS.find((t) => t.key === activeTab) ?? TABS[0];
 
-  const resetForm = () => {
-    setType(activeTab);
+  const resetForm = (nextType = activeTab) => {
+    setType(nextType);
     setValue("");
     setDate(new Date().toISOString().split("T")[0] ?? "");
     setNotes("");
@@ -88,16 +105,18 @@ export default function ChildGrowthPage() {
       });
       resetForm();
       setShowForm(false);
+      showToast("Growth record saved.", "success");
       fetchRecords();
       refetchSummary();
     } catch {
       setError("Failed to add record");
+      showToast("Failed to save growth record.", "error");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleEdit = (record: Record) => {
+  const handleEdit = (record: GrowthRecordItem) => {
     setType(record.type);
     setValue(Number(record.value).toString());
     setDate(record.measurementDate.split("T")[0] ?? "");
@@ -120,10 +139,12 @@ export default function ChildGrowthPage() {
       });
       setShowEditModal(false);
       setEditingRecord(null);
+      showToast("Growth record updated.", "success");
       fetchRecords();
       refetchSummary();
     } catch {
       setError("Failed to update record");
+      showToast("Failed to update growth record.", "error");
     } finally {
       setSaving(false);
     }
@@ -135,38 +156,66 @@ export default function ChildGrowthPage() {
     try {
       await deleteGrowthRecordApi(childId, deleteTarget.id);
       setDeleteTarget(null);
+      showToast("Growth record deleted.", "success");
       fetchRecords();
       refetchSummary();
     } catch {
       setError("Failed to delete record");
+      showToast("Failed to delete growth record.", "error");
     } finally {
       setDeleting(false);
     }
   };
 
-  if (loading)
+  if (loading) {
     return (
-      <div className="flex justify-center py-20">
-        <p className="text-sm text-gray-500">Loading...</p>
+      <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
+        <Skeleton className="h-4 w-28" />
+        <CardSkeleton lines={2} />
+        <CardSkeleton lines={4} />
       </div>
     );
-
-  const statusDot = (color: string | null) => {
-    if (!color) return null;
-    const bg =
-      color === "green" ? "bg-emerald-500" : color === "yellow" ? "bg-amber-500" : "bg-red-500";
-    return <span className={`ml-1 inline-block h-2 w-2 rounded-full ${bg}`} />;
-  };
+  }
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-8">
+    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
       <button
         type="button"
         onClick={() => navigate(`/children/${childId}`)}
-        className="mb-4 text-sm text-gray-400 hover:text-gray-600"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-teal-700"
       >
-        &larr; Back to child
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back to child
       </button>
+
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+            Growth Tracking
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Growth Records
+          </h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            to={`/children/${childId}/growth/chart/wfa`}
+            className="inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-teal-300 hover:bg-surface-warm"
+          >
+            <LineChart className="h-4 w-4 text-teal-700" aria-hidden="true" />
+            Chart
+          </Link>
+          <Button
+            onClick={() => {
+              resetForm();
+              setShowForm(!showForm);
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add
+          </Button>
+        </div>
+      </header>
 
       <GrowthSummaryCard
         latestWeight={summary.latestWeight}
@@ -175,43 +224,21 @@ export default function ChildGrowthPage() {
         totalRecords={summary.totalRecords}
       />
 
-      <div className="mt-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Growth Records</h1>
-        <div className="flex gap-2">
-          <Link
-            to={`/children/${childId}/growth/chart/wfa`}
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
-          >
-            Chart
-          </Link>
-          <button
-            type="button"
-            onClick={() => {
-              resetForm();
-              setShowForm(!showForm);
-            }}
-            className="rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700"
-          >
-            {showForm ? "Cancel" : "Add"}
-          </button>
-        </div>
-      </div>
-
       {/* Tabs */}
-      <div className="mt-4 flex rounded-lg border border-gray-200 bg-gray-50 p-1">
+      <div className="flex rounded-xl border border-line bg-surface-warm p-1">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             type="button"
             onClick={() => {
               setActiveTab(tab.key);
-              resetForm();
+              resetForm(tab.key);
               setShowForm(false);
             }}
-            className={`flex-1 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+            className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
               activeTab === tab.key
-                ? "bg-white text-teal-700 shadow-sm"
-                : "text-gray-500 hover:text-gray-700"
+                ? "bg-surface text-teal-800 shadow-sm"
+                : "text-ink-muted hover:text-ink"
             }`}
           >
             {tab.label}
@@ -220,136 +247,130 @@ export default function ChildGrowthPage() {
       </div>
 
       {error && (
-        <div className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
-      )}
-
-      {/* Add form */}
-      {showForm && (
-        <Modal title="Add growth record" busy={saving} onClose={() => setShowForm(false)}>
-          {error && (
-            <p role="alert" className="text-sm text-red-600">
-              {error}
-            </p>
-          )}
-          <form
-            onSubmit={handleAdd}
-            className="mt-4 rounded-xl border border-gray-100 bg-white p-5 space-y-4"
-          >
-            <h3 className="text-sm font-semibold text-gray-700">
-              Add {TABS.find((t) => t.key === activeTab)?.label} Record
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="gf-value" className="block text-sm font-medium text-gray-700">
-                  Value ({activeTab === "weight" ? "kg" : "cm"})
-                </label>
-                <input
-                  id="gf-value"
-                  type="number"
-                  step="0.01"
-                  required
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="gf-date" className="block text-sm font-medium text-gray-700">
-                  Date
-                </label>
-                <input
-                  id="gf-date"
-                  type="date"
-                  required
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label htmlFor="gf-notes" className="block text-sm font-medium text-gray-700">
-                Notes (optional)
-              </label>
-              <input
-                id="gf-notes"
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-            >
-              {saving ? "Saving..." : "Save"}
-            </button>
-          </form>
-        </Modal>
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+        >
+          {error}
+        </div>
       )}
 
       {/* Records list */}
       {filteredRecords.length === 0 && !showForm ? (
-        <div className="mt-6 rounded-xl border border-dashed border-gray-200 bg-white px-6 py-12 text-center">
-          <div className="text-3xl mb-3">📊</div>
-          <p className="text-sm font-medium text-gray-900">
-            No {TABS.find((t) => t.key === activeTab)?.label.toLowerCase()} records yet
-          </p>
-          <p className="mt-1 text-sm text-gray-500">Add your first measurement above</p>
-          <button
-            type="button"
-            onClick={() => {
-              resetForm();
-              setShowForm(true);
-            }}
-            className="mt-4 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
-          >
-            Add Measurement
-          </button>
-        </div>
-      ) : (
-        <div className="mt-4 space-y-2">
-          {filteredRecords.map((r) => (
-            <div
-              key={r.id}
-              className="flex items-center justify-between rounded-lg border border-gray-100 bg-white px-4 py-3 text-sm"
+        <EmptyState
+          icon={<Activity className="h-6 w-6" />}
+          title={`No ${currentTab.label.toLowerCase()} records yet`}
+          description="Add your first measurement to start tracking WHO growth percentiles."
+          action={
+            <Button
+              onClick={() => {
+                resetForm();
+                setShowForm(true);
+              }}
             >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-gray-900">
-                    {Number(r.value)} {r.unit}
-                  </span>
-                  {r.statusColor && statusDot(r.statusColor)}
-                  {r.percentile && (
-                    <span className="text-xs text-gray-400">{Number(r.percentile)}th</span>
-                  )}
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add Measurement
+            </Button>
+          }
+        />
+      ) : (
+        <Card padding="none" className="overflow-hidden">
+          <ul className="divide-y divide-line">
+            {filteredRecords.map((r) => (
+              <li
+                key={r.id}
+                className="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-surface-warm/60 sm:px-6"
+              >
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-base font-bold tabular-nums text-ink">
+                      {Number(r.value)}{" "}
+                      <span className="text-sm font-normal text-ink-muted">{r.unit}</span>
+                    </span>
+                    <StatusDot color={r.statusColor} />
+                    {r.percentile && (
+                      <Badge variant="neutral">{Number(r.percentile)}th</Badge>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-subtle">
+                    <span className="tabular-nums">{r.measurementDate.split("T")[0]}</span>
+                    {r.notes && <span className="truncate">{r.notes}</span>}
+                  </div>
                 </div>
-                <span className="text-xs text-gray-400">{r.measurementDate.split("T")[0]}</span>
-                {r.notes && (
-                  <span className="ml-2 hidden sm:inline text-xs text-gray-400">{r.notes}</span>
-                )}
-              </div>
-              <div className="flex shrink-0 gap-1 ml-3">
-                <button
-                  type="button"
-                  onClick={() => handleEdit(r)}
-                  className="rounded px-2 py-1 text-xs font-medium text-teal-600 hover:bg-teal-50"
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleteTarget(r)}
-                  className="rounded px-2 py-1 text-xs font-medium text-red-500 hover:bg-red-50"
-                >
-                  Delete
-                </button>
-              </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleEdit(r)}
+                    aria-label={`Edit ${Number(r.value)} ${r.unit}`}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-teal-50 hover:text-teal-700"
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(r)}
+                    aria-label={`Delete ${Number(r.value)} ${r.unit}`}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {/* Add Modal */}
+      {showForm && (
+        <Modal
+          title={`Add ${currentTab.label} Record`}
+          description="Record a new measurement to update growth percentile tracking."
+          busy={saving}
+          onClose={() => setShowForm(false)}
+        >
+          {error && (
+            <p role="alert" className="text-sm font-medium text-rose-600">
+              {error}
+            </p>
+          )}
+          <form onSubmit={handleAdd} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                id="gf-value"
+                label={`Value (${activeTab === "weight" ? "kg" : "cm"})`}
+                type="number"
+                step="0.01"
+                required
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+              />
+              <Input
+                id="gf-date"
+                label="Date"
+                type="date"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
             </div>
-          ))}
-        </div>
+            <Input
+              id="gf-notes"
+              label="Notes (optional)"
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+            <div className="flex justify-end gap-2 border-t border-line pt-4">
+              <Button variant="outline" onClick={() => setShowForm(false)} disabled={saving}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={saving}>
+                {saving ? "Saving..." : "Save"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {/* Edit Modal */}
@@ -363,14 +384,14 @@ export default function ChildGrowthPage() {
           }}
         >
           {error && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm font-medium text-rose-600">
               {error}
             </p>
           )}
-          <form onSubmit={handleUpdate} className="mt-4 space-y-4">
+          <form onSubmit={handleUpdate} className="space-y-4">
             <div>
-              <p className="block text-sm font-medium text-gray-700">Type</p>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="text-sm font-medium text-ink">Type</p>
+              <p className="mt-1 text-sm text-ink-muted">
                 {type === "weight"
                   ? "Weight (kg)"
                   : type === "height"
@@ -378,63 +399,45 @@ export default function ChildGrowthPage() {
                     : "Head Circ. (cm)"}
               </p>
             </div>
-            <div>
-              <label htmlFor="edit-val" className="block text-sm font-medium text-gray-700">
-                Value
-              </label>
-              <input
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
                 id="edit-val"
+                label="Value"
                 type="number"
                 step="0.01"
                 required
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
               />
-            </div>
-            <div>
-              <label htmlFor="edit-date" className="block text-sm font-medium text-gray-700">
-                Date
-              </label>
-              <input
+              <Input
                 id="edit-date"
+                label="Date"
                 type="date"
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
               />
             </div>
-            <div>
-              <label htmlFor="edit-notes" className="block text-sm font-medium text-gray-700">
-                Notes
-              </label>
-              <input
-                id="edit-notes"
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="flex gap-3">
-              <button
-                type="button"
+            <Input
+              id="edit-notes"
+              label="Notes"
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+            <div className="flex justify-end gap-2 border-t border-line pt-4">
+              <Button
+                variant="outline"
                 onClick={() => {
                   setShowEditModal(false);
                   setEditingRecord(null);
                 }}
-                className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
               >
                 Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="flex-1 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-              >
+              </Button>
+              <Button type="submit" loading={saving}>
                 {saving ? "Saving..." : "Update"}
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>

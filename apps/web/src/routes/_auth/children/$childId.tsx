@@ -1,20 +1,42 @@
-import type { Child } from "@golden-age/shared";
+import { type Child, calculateAgeMonths } from "@golden-age/shared";
+import {
+  Activity,
+  Archive,
+  ArrowLeft,
+  ClipboardCheck,
+  LineChart,
+  Pencil,
+  Sparkles,
+  Stethoscope,
+  Syringe,
+  Utensils,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { Badge } from "../../../components/ui/Badge";
+import { Button } from "../../../components/ui/Button";
+import { Card } from "../../../components/ui/Card";
+import { ConfirmationDialog } from "../../../components/ui/ConfirmationDialog";
+import { EmptyState } from "../../../components/ui/EmptyState";
+import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
+import { CardSkeleton, Skeleton } from "../../../components/ui/Skeleton";
 import { StatusDot } from "../../../components/ui/StatusDot";
+import { useToast } from "../../../components/ui/Toast";
 import { archiveChildApi, getChildApi, updateChildApi } from "../../../features/children/api";
 import { useGrowthSummary } from "../../../features/growth/hooks/useGrowthSummary";
 
 export default function ChildDetailPage() {
   const { childId } = useParams<{ childId: string }>();
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [child, setChild] = useState<Child | null>(null);
   const [editing, setEditing] = useState(false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
   const { summary: growthSnapshot } = useGrowthSummary(childId);
 
@@ -49,7 +71,6 @@ export default function ChildDetailPage() {
     e.preventDefault();
     if (!childId) return;
     setError("");
-    setMessage("");
     setSaving(true);
     try {
       const res = await updateChildApi(childId, {
@@ -63,358 +84,338 @@ export default function ChildDetailPage() {
       });
       setChild(res.data);
       setEditing(false);
-      setMessage("Profile updated");
+      showToast("Profile updated.", "success");
     } catch (err) {
       const body = (
         err as { response?: { status: number; body?: { error?: { message?: string } } } }
       )?.response;
-      setError(body?.body?.error?.message || "Failed to update child");
+      const msg = body?.body?.error?.message || "Failed to update child";
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleArchive = async () => {
+  const handleArchiveConfirm = async () => {
     if (!childId || !child) return;
-    if (!confirm(`Archive ${child.name}?`)) return;
+    setArchiving(true);
     try {
       await archiveChildApi(childId);
+      showToast(`${child.name} archived.`, "success");
       navigate("/children");
     } catch {
       setError("Failed to archive child");
+      showToast("Failed to archive child.", "error");
+    } finally {
+      setArchiving(false);
+      setConfirmArchive(false);
     }
   };
 
-  if (loading)
+  if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-gray-500">Loading...</p>
+      <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
+        <Skeleton className="h-4 w-28" />
+        <CardSkeleton lines={3} />
+        <CardSkeleton lines={2} />
       </div>
     );
-  if (!child)
+  }
+
+  if (!child) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-red-500">Child not found</p>
+      <div className="mx-auto max-w-2xl p-4 sm:p-8">
+        <EmptyState
+          title="Child not found"
+          action={
+            <Button onClick={() => navigate("/children")}>Back to children</Button>
+          }
+        />
       </div>
     );
+  }
+
+  const ageMonths = Math.max(0, Math.floor(calculateAgeMonths(new Date(child.dateOfBirth))));
+
+  const trackingLinks = [
+    { label: "Growth Records", to: `/children/${childId}/growth`, icon: Activity },
+    { label: "WHO Chart", to: `/children/${childId}/growth/chart/wfa`, icon: LineChart },
+    { label: "Imunisasi", to: `/children/${childId}/vaccinations`, icon: Syringe },
+    { label: "Milestone", to: `/children/${childId}/milestones`, icon: Sparkles },
+    { label: "Skrining KPSP", to: `/children/${childId}/kpsp`, icon: ClipboardCheck },
+    { label: "Nutrisi & MPASI", to: `/children/${childId}/nutrition`, icon: Utensils },
+    { label: "Riwayat Medis", to: `/children/${childId}/medical`, icon: Stethoscope },
+  ];
 
   return (
-    <div className="mx-auto max-w-lg px-6 py-8">
+    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
       <button
         type="button"
         onClick={() => navigate("/children")}
-        className="mb-6 text-sm text-gray-400 hover:text-gray-600"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-teal-700"
       >
-        &larr; Back to children
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back to children
       </button>
 
-      {!editing && (
-        <div>
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+        >
+          {error}
+        </div>
+      )}
+
+      {/* Hero profile card */}
+      <Card className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-teal-50 text-2xl">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-100 text-xl font-bold text-teal-800">
               {child.photoUrl ? (
                 <img
                   src={child.photoUrl}
                   alt={child.name}
-                  className="h-16 w-16 rounded-full object-cover"
+                  className="h-16 w-16 object-cover"
                 />
               ) : (
-                "👶"
+                child.name.slice(0, 1).toUpperCase()
               )}
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">{child.name}</h1>
-              <p className="text-sm text-gray-400">
-                {child.gender === "male" ? "Boy" : "Girl"} &middot;{" "}
-                {new Date(child.dateOfBirth).toLocaleDateString()}
-              </p>
+              <h1 className="text-2xl font-bold text-ink">{child.name}</h1>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <Badge variant="teal">{child.gender === "male" ? "Boy" : "Girl"}</Badge>
+                <span className="text-xs text-ink-muted tabular-nums">
+                  {ageMonths} months old &middot; {new Date(child.dateOfBirth).toLocaleDateString()}
+                </span>
+              </div>
             </div>
           </div>
 
-          {message && (
-            <div className="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-600">
-              {message}
-            </div>
-          )}
-          {error && (
-            <div className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
-          )}
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              Edit Profile
+            </Button>
+            <Button variant="danger" size="sm" onClick={() => setConfirmArchive(true)}>
+              <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+              Archive
+            </Button>
+          </div>
+        </div>
 
-          {/* Birth info */}
-          <div className="mt-6 space-y-3 rounded-xl border border-gray-100 bg-white p-5">
+        {(child.birthWeightG || child.birthLengthCm || child.birthBloodType || child.birthNotes) && (
+          <div className="grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
             {child.birthWeightG && (
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Birth Weight</span>
-                <span className="font-medium text-gray-700">{child.birthWeightG} g</span>
+              <div className="rounded-xl bg-surface-warm p-3">
+                <p className="text-xs font-medium text-ink-subtle">Birth Weight</p>
+                <p className="mt-1 text-base font-bold tabular-nums text-ink">
+                  {child.birthWeightG} <span className="text-xs font-normal text-ink-muted">g</span>
+                </p>
               </div>
             )}
             {child.birthLengthCm && (
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Birth Length</span>
-                <span className="font-medium text-gray-700">{child.birthLengthCm} cm</span>
+              <div className="rounded-xl bg-surface-warm p-3">
+                <p className="text-xs font-medium text-ink-subtle">Birth Length</p>
+                <p className="mt-1 text-base font-bold tabular-nums text-ink">
+                  {child.birthLengthCm}{" "}
+                  <span className="text-xs font-normal text-ink-muted">cm</span>
+                </p>
               </div>
             )}
             {child.birthBloodType && (
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Blood Type</span>
-                <span className="font-medium text-gray-700">{child.birthBloodType}</span>
+              <div className="rounded-xl bg-surface-warm p-3">
+                <p className="text-xs font-medium text-ink-subtle">Blood Type</p>
+                <p className="mt-1 text-base font-bold text-ink">{child.birthBloodType}</p>
               </div>
             )}
             {child.birthNotes && (
-              <div className="pt-2">
-                <p className="text-xs text-gray-400">Birth Notes</p>
-                <p className="mt-1 text-sm text-gray-600">{child.birthNotes}</p>
+              <div className="rounded-xl bg-surface-warm p-3 sm:col-span-3">
+                <p className="text-xs font-medium text-ink-subtle">Birth Notes</p>
+                <p className="mt-1 text-sm text-ink-muted">{child.birthNotes}</p>
               </div>
             )}
           </div>
+        )}
+      </Card>
 
-          {/* Growth Tracking section */}
-          <section className="mt-6 rounded-xl border border-teal-100 bg-teal-50/30 p-5">
-            <h2 className="text-sm font-semibold text-teal-800">Growth Tracking</h2>
-            {growthSnapshot.totalRecords > 0 ? (
-              <div className="mt-3 space-y-2">
-                <div className="flex flex-wrap gap-4 text-sm">
-                  {growthSnapshot.latestWeight && (
-                    <span className="inline-flex items-center gap-1 text-gray-700">
-                      <span className="font-medium">{growthSnapshot.latestWeight.value} kg</span>
-                      <StatusDot
-                        color={
-                          growthSnapshot.latestWeight.statusColor as
-                            | "green"
-                            | "yellow"
-                            | "red"
-                            | null
-                        }
-                      />
-                      <span className="text-xs text-gray-400">Weight</span>
-                    </span>
-                  )}
-                  {growthSnapshot.latestHeight && (
-                    <span className="inline-flex items-center gap-1 text-gray-700">
-                      <span className="font-medium">{growthSnapshot.latestHeight.value} cm</span>
-                      <StatusDot
-                        color={
-                          growthSnapshot.latestHeight.statusColor as
-                            | "green"
-                            | "yellow"
-                            | "red"
-                            | null
-                        }
-                      />
-                      <span className="text-xs text-gray-400">Height</span>
-                    </span>
-                  )}
-                </div>
-                {growthSnapshot.lastMeasurementDate && (
-                  <p className="text-xs text-gray-400">
-                    Last measured:{" "}
-                    {new Date(growthSnapshot.lastMeasurementDate).toLocaleDateString()} &middot;{" "}
-                    {growthSnapshot.totalRecords} records
-                  </p>
-                )}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Link to={`/children/${childId}/vaccinations`} className="block text-teal-600">
-                    Imunisasi
-                  </Link>
-                  <Link to={`/children/${childId}/milestones`} className="block text-teal-600">
-                    Milestone Perkembangan
-                  </Link>
-                  <Link to={`/children/${childId}/kpsp`} className="block text-teal-600">
-                    Skrining KPSP
-                  </Link>
-                  <Link to={`/children/${childId}/nutrition`} className="block text-teal-600">
-                    Nutrisi &amp; MPASI
-                  </Link>
-                  <Link to={`/children/${childId}/medical`} className="block text-teal-600">
-                    Riwayat Medis
-                  </Link>
-                  <Link
-                    to={`/children/${childId}/growth?add=true`}
-                    className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
-                  >
-                    Add Record
-                  </Link>
-                  <Link
-                    to={`/children/${childId}/growth`}
-                    className="rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs font-medium text-teal-600 hover:bg-teal-50"
-                  >
-                    View History
-                  </Link>
-                  <Link
-                    to={`/children/${childId}/growth/chart/wfa`}
-                    className="rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs font-medium text-teal-600 hover:bg-teal-50"
-                  >
-                    WHO Chart
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3">
-                <p className="text-sm text-gray-500">
-                  Start tracking your child&apos;s growth by adding the first measurement.
-                </p>
-                <Link
-                  to={`/children/${childId}/growth?add=true`}
-                  className="mt-3 inline-block rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
-                >
-                  Add First Measurement
-                </Link>
-              </div>
-            )}
-          </section>
-
-          <div className="mt-6 flex gap-3">
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="flex-1 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700"
-            >
-              Edit Profile
-            </button>
-            <button
-              type="button"
-              onClick={handleArchive}
-              className="rounded-lg bg-red-50 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-100"
-            >
-              Archive
-            </button>
-          </div>
+      {/* Growth snapshot + links */}
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-ink">Growth Tracking</h2>
+          <Link
+            to={`/children/${childId}/growth?add=true`}
+            className="inline-flex items-center rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+          >
+            Add Measurement
+          </Link>
         </div>
-      )}
+
+        {growthSnapshot.totalRecords > 0 ? (
+          <div className="flex flex-wrap items-center gap-4 text-sm">
+            {growthSnapshot.latestWeight && (
+              <span className="inline-flex items-center gap-2 rounded-xl bg-surface-warm px-3 py-2 font-semibold tabular-nums text-ink">
+                {growthSnapshot.latestWeight.value} kg
+                <StatusDot
+                  color={growthSnapshot.latestWeight.statusColor as "green" | "yellow" | "red" | null}
+                />
+                <span className="text-xs font-normal text-ink-subtle">Weight</span>
+              </span>
+            )}
+            {growthSnapshot.latestHeight && (
+              <span className="inline-flex items-center gap-2 rounded-xl bg-surface-warm px-3 py-2 font-semibold tabular-nums text-ink">
+                {growthSnapshot.latestHeight.value} cm
+                <StatusDot
+                  color={growthSnapshot.latestHeight.statusColor as "green" | "yellow" | "red" | null}
+                />
+                <span className="text-xs font-normal text-ink-subtle">Height</span>
+              </span>
+            )}
+            {growthSnapshot.lastMeasurementDate && (
+              <span className="text-xs text-ink-subtle">
+                Last measured: {new Date(growthSnapshot.lastMeasurementDate).toLocaleDateString()} &middot;{" "}
+                {growthSnapshot.totalRecords} records
+              </span>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-ink-muted">
+            Start tracking your child&apos;s growth by adding the first measurement.
+          </p>
+        )}
+      </Card>
+
+      {/* Care modules */}
+      <section aria-label="Care records" className="space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+          Care &amp; Development
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {trackingLinks.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-teal-300 hover:bg-teal-50/60 hover:text-teal-800"
+              >
+                <Icon className="h-4 w-4 text-teal-700" aria-hidden="true" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      </section>
 
       {editing && (
         <Modal title="Edit child" busy={saving} onClose={() => setEditing(false)}>
-          <form onSubmit={handleSave}>
+          <form onSubmit={handleSave} className="space-y-4">
             {error && (
-              <p role="alert" className="text-sm text-red-600">
+              <p role="alert" className="text-sm font-medium text-rose-600">
                 {error}
               </p>
             )}
-
-            <div className="mt-6 space-y-4">
-              <div>
-                <label htmlFor="edit-name" className="block text-sm font-medium text-gray-700">
-                  Full Name
-                </label>
-                <input
-                  id="edit-name"
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-gender" className="block text-sm font-medium text-gray-700">
+            <Input
+              id="edit-name"
+              label="Full Name"
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label htmlFor="edit-gender" className="block text-sm font-medium text-ink">
                   Gender
                 </label>
                 <select
                   id="edit-gender"
                   value={gender}
                   onChange={(e) => setGender(e.target.value as "male" | "female")}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  className="block w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100"
                 >
                   <option value="male">Boy</option>
                   <option value="female">Girl</option>
                 </select>
               </div>
-              <div>
-                <label htmlFor="edit-dob" className="block text-sm font-medium text-gray-700">
-                  Date of Birth
-                </label>
-                <input
-                  id="edit-dob"
-                  type="date"
-                  required
-                  max={new Date().toISOString().split("T")[0]}
-                  value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="edit-weight" className="block text-sm font-medium text-gray-700">
-                    Birth Weight (g)
-                  </label>
-                  <input
-                    id="edit-weight"
-                    type="number"
-                    min={500}
-                    max={8000}
-                    value={birthWeightG}
-                    onChange={(e) => setBirthWeightG(e.target.value)}
-                    className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="edit-length" className="block text-sm font-medium text-gray-700">
-                    Birth Length (cm)
-                  </label>
-                  <input
-                    id="edit-length"
-                    type="number"
-                    min={20}
-                    max={70}
-                    step={0.1}
-                    value={birthLengthCm}
-                    onChange={(e) => setBirthLengthCm(e.target.value)}
-                    className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                  />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="edit-blood" className="block text-sm font-medium text-gray-700">
-                  Blood Type
-                </label>
-                <input
-                  id="edit-blood"
-                  type="text"
-                  maxLength={5}
-                  value={birthBloodType}
-                  onChange={(e) => setBirthBloodType(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-notes" className="block text-sm font-medium text-gray-700">
-                  Birth Notes
-                </label>
-                <textarea
-                  id="edit-notes"
-                  rows={3}
-                  maxLength={1000}
-                  value={birthNotes}
-                  onChange={(e) => setBirthNotes(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                />
-              </div>
+              <Input
+                id="edit-dob"
+                label="Date of Birth"
+                type="date"
+                required
+                max={new Date().toISOString().split("T")[0]}
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+              />
             </div>
-            {error && (
-              <div className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
-                {error}
-              </div>
-            )}
-            <div className="mt-6 flex gap-3">
-              <button
-                type="submit"
-                disabled={saving}
-                className="flex-1 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-              >
-                {saving ? "Saving..." : "Save Changes"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditing(false)}
-                className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
-              >
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Input
+                id="edit-weight"
+                label="Birth Weight (g)"
+                type="number"
+                min={500}
+                max={8000}
+                value={birthWeightG}
+                onChange={(e) => setBirthWeightG(e.target.value)}
+              />
+              <Input
+                id="edit-length"
+                label="Birth Length (cm)"
+                type="number"
+                min={20}
+                max={70}
+                step={0.1}
+                value={birthLengthCm}
+                onChange={(e) => setBirthLengthCm(e.target.value)}
+              />
+              <Input
+                id="edit-blood"
+                label="Blood Type"
+                type="text"
+                maxLength={5}
+                value={birthBloodType}
+                onChange={(e) => setBirthBloodType(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="edit-notes" className="block text-sm font-medium text-ink">
+                Birth Notes
+              </label>
+              <textarea
+                id="edit-notes"
+                rows={3}
+                maxLength={1000}
+                value={birthNotes}
+                onChange={(e) => setBirthNotes(e.target.value)}
+                className="block w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100"
+              />
+            </div>
+            <div className="flex justify-end gap-2 border-t border-line pt-4">
+              <Button variant="outline" onClick={() => setEditing(false)}>
                 Cancel
-              </button>
+              </Button>
+              <Button type="submit" loading={saving}>
+                {saving ? "Saving..." : "Save Changes"}
+              </Button>
             </div>
           </form>
         </Modal>
       )}
+
+      <ConfirmationDialog
+        open={confirmArchive}
+        title={`Archive ${child.name}?`}
+        description="You can restore this child profile later if needed."
+        confirmLabel="Archive"
+        variant="danger"
+        loading={archiving}
+        onCancel={() => {
+          if (!archiving) setConfirmArchive(false);
+        }}
+        onConfirm={handleArchiveConfirm}
+      />
     </div>
   );
 }

@@ -1,4 +1,6 @@
+import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
+
 interface ModalProps {
   children: ReactNode;
   onClose: () => void;
@@ -6,6 +8,7 @@ interface ModalProps {
   description?: string;
   busy?: boolean;
 }
+
 export function Modal({
   children,
   onClose,
@@ -15,6 +18,7 @@ export function Modal({
 }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+
   useEffect(() => {
     const previous = document.activeElement;
     const overflow = document.body.style.overflow;
@@ -25,6 +29,7 @@ export function Modal({
       if (previous instanceof HTMLElement) previous.focus();
     };
   }, []);
+
   return (
     <dialog
       ref={ref}
@@ -52,31 +57,32 @@ export function Modal({
             onClose();
         }
       }}
-      className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto rounded-2xl border border-gray-100 bg-white p-0 text-gray-900 shadow-xl backdrop:bg-teal-900/40 backdrop:backdrop-blur-sm"
+      className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-teal-900/35 backdrop:backdrop-blur-sm sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%_-_2rem)] sm:max-w-lg sm:rounded-2xl"
     >
-      <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-gray-100 bg-white p-6">
+      <div className="mx-auto mt-3 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden="true" />
+      <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-surface p-6">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-teal-700">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-teal-700">
             Golden Age
           </p>
-          <h2 id={titleId} className="text-xl font-semibold">
+          <h2 id={titleId} className="text-xl font-semibold text-ink">
             {title}
           </h2>
-          {description && <p className="mt-2 text-sm text-gray-500">{description}</p>}
+          {description && <p className="mt-2 text-sm text-ink-muted">{description}</p>}
         </div>
         <button
           type="button"
           disabled={busy}
           onClick={onClose}
           aria-label="Close dialog"
-          className="rounded-xl bg-gray-50 px-4 py-2 text-gray-500 hover:bg-teal-50 hover:text-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 disabled:opacity-50"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-warm text-ink-muted transition-colors hover:bg-teal-50 hover:text-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 disabled:opacity-50"
         >
-          ×
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </header>
       <fieldset
         disabled={busy}
-        className="min-w-0 p-6 space-y-4 [&_input]:rounded-xl [&_input]:border-gray-200 [&_input]:bg-gray-50 [&_input]:px-4 [&_input]:py-3 [&_input:focus]:border-teal-500 [&_input:focus]:bg-white [&_input:focus]:ring-2 [&_input:focus]:ring-teal-100 [&_select]:rounded-xl [&_select]:border-gray-200 [&_select]:bg-gray-50 [&_select]:px-4 [&_select]:py-3"
+        className="min-w-0 space-y-4 p-6 [&_input]:rounded-xl [&_input]:border-line [&_input]:bg-surface-warm [&_input]:px-4 [&_input]:py-3 [&_input:focus]:border-teal-500 [&_input:focus]:bg-surface [&_input:focus]:ring-2 [&_input:focus]:ring-teal-100 [&_select]:rounded-xl [&_select]:border-line [&_select]:bg-surface-warm [&_select]:px-4 [&_select]:py-3"
       >
         {children}
       </fieldset>

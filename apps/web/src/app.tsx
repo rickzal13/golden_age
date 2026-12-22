@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { BrowserRouter, Outlet, Route, Routes } from "react-router";
 import { AppShell } from "./components/layout/AppShell";
 import { AuthGuard } from "./components/layout/AuthGuard";
+import { ToastProvider } from "./components/ui/Toast";
 import { getProfileApi } from "./features/auth/api";
 import { useAuthStore } from "./features/auth/store";
 import { queryClient } from "./lib/query-client";
@@ -64,9 +65,10 @@ function AuthLayout() {
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthInitializer>
-          <Routes>
+      <ToastProvider>
+        <BrowserRouter>
+          <AuthInitializer>
+            <Routes>
             {/* Public routes */}
             <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -99,6 +101,7 @@ export function App() {
           </Routes>
         </AuthInitializer>
       </BrowserRouter>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }
