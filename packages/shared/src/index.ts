@@ -7,5 +7,6 @@ export * from "./nutrition";
 export * from "./medical";
 export * from "./play";
 export * from "./ai-access";
+export * from "./family";
 export * from "./constants";
 export * from "./utils";

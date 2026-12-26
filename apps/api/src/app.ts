@@ -7,6 +7,7 @@ import { aiAccessRoutes } from "./modules/ai-access/ai-access.routes";
 import { authRoutes } from "./modules/auth/auth.routes";
 import { childrenRoutes } from "./modules/children/children.routes";
 import { cronRoutes } from "./modules/cron/cron.routes";
+import { familyRoutes } from "./modules/family/family.routes";
 import { growthRoutes } from "./modules/growth/growth.routes";
 import { kpspRoutes } from "./modules/kpsp/kpsp.routes";
 import { medicalRoutes } from "./modules/medical/medical.routes";
@@ -75,6 +76,7 @@ export function createApp(env: Env) {
   app.route("/api/v1", medicalRoutes);
   app.route("/api/v1", playRoutes);
   app.route("/api/v1", aiAccessRoutes);
+  app.route("/api/v1", familyRoutes);
   app.route("/api/v1/notifications", notificationsRoutes);
   app.route("/api/v1/telegram", telegramRoutes);
   app.route("/api/v1/cron", cronRoutes);

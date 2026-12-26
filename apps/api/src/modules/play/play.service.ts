@@ -30,6 +30,7 @@ import {
 } from "../../lib/db/schema";
 import { AppError, NotFoundError } from "../../lib/errors";
 import { chatCompletion } from "../../lib/llm";
+import { getChild } from "../children/children.service";
 
 const aiActivitySchema = z.object({
   titleId: z.string().min(1).max(200),
@@ -46,21 +47,7 @@ const aiActivitySchema = z.object({
 });
 
 async function assertChildOwner(childId: string, userId: string) {
-  const [child] = await getDb()
-    .select({
-      id: children.id,
-      name: children.name,
-      dateOfBirth: children.dateOfBirth,
-      parentId: children.parentId,
-    })
-    .from(children)
-    .where(and(eq(children.id, childId), eq(children.parentId, userId)))
-    .limit(1);
-
-  if (!child) {
-    throw new NotFoundError("Child not found");
-  }
-  return child;
+  return getChild(childId, userId);
 }
 
 function mapActivity(row: typeof playActivities.$inferSelect): PlayActivity {

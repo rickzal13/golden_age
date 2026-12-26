@@ -485,3 +485,26 @@ export const userAiAccess = pgTable(
     ),
   }),
 );
+
+// ── Family Member Sharing ──
+
+export const familyMembers = pgTable(
+  "family_members",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    memberEmail: varchar("member_email", { length: 255 }).notNull(),
+    memberUserId: uuid("member_user_id").references(() => users.id, { onDelete: "set null" }),
+    relationLabel: varchar("relation_label", { length: 60 }),
+    status: varchar("status", { length: 20 }).notNull().default("invited"),
+    invitedAt: timestamp("invited_at", { withTimezone: true }).notNull().defaultNow(),
+    joinedAt: timestamp("joined_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    memberEmailUnique: uniqueIndex("family_members_member_email_uidx").on(table.memberEmail),
+  }),
+);

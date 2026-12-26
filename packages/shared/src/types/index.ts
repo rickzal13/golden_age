@@ -24,6 +24,7 @@ export type ChildStatus = "active" | "archived";
 
 export interface Child {
   id: string;
+  parentId?: string;
   parentAdminId: string;
   name: string;
   dateOfBirth: string;

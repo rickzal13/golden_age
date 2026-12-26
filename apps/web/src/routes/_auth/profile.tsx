@@ -23,6 +23,7 @@ import { changePasswordApi, updateProfileApi } from "../../features/auth/api";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useAuthStore } from "../../features/auth/store";
 import { getChildrenApi } from "../../features/children/api";
+import { FamilySection } from "../../features/family/components/FamilySection";
 import {
   connectTelegramApi,
   disconnectTelegramApi,
@@ -449,6 +450,9 @@ export default function ProfilePage() {
           </div>
         </div>
       </Card>
+
+      {/* Family Member Sharing */}
+      <FamilySection />
 
       {/* AI Feature Access (Super Admin Approval) */}
       <Card className="space-y-4">

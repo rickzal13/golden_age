@@ -6,7 +6,7 @@ import {
   type UpdateNotificationPrefsInput,
   dueDate,
 } from "@golden-age/shared";
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { getDb } from "../../lib/db";
 import {
   children,
@@ -18,6 +18,7 @@ import {
   vaccineSchedules,
 } from "../../lib/db/schema";
 import { sendTelegramMessage, telegramConnectUrl } from "../../lib/telegram";
+import { resolveFamilyOwnerIds } from "../family/family.service";
 
 const REMINDER_WINDOW_DAYS = 7;
 const OVERDUE_LIMIT_DAYS = 30;
@@ -272,10 +273,11 @@ export async function runReminderCron(): Promise<{ sent: number; failed: number 
       .limit(1);
     const prefs = readPrefs(user?.notificationPreferences);
 
+    const ownerIds = await resolveFamilyOwnerIds(userId);
     const kids = await db
       .select()
       .from(children)
-      .where(and(eq(children.parentId, userId), eq(children.status, "active")));
+      .where(and(inArray(children.parentId, ownerIds), eq(children.status, "active")));
 
     const sections: string[] = [];
     const allDedupeKeys: { childId: string; key: string }[] = [];
@@ -342,10 +344,11 @@ export async function getUpcomingReminders(userId: string): Promise<UpcomingRemi
   const db = getDb();
   const today = todayJakarta();
 
+  const ownerIds = await resolveFamilyOwnerIds(userId);
   const kids = await db
     .select()
     .from(children)
-    .where(and(eq(children.parentId, userId), eq(children.status, "active")));
+    .where(and(inArray(children.parentId, ownerIds), eq(children.status, "active")));
 
   const result: UpcomingReminder[] = [];
   for (const child of kids) {

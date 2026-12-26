@@ -1,23 +1,28 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
 import { getDb } from "../../lib/db";
 import { children } from "../../lib/db/schema";
 import { ForbiddenError, NotFoundError } from "../../lib/errors";
+import {
+  resolveFamilyOwnerIds,
+  resolvePrimaryFamilyOwnerId,
+} from "../family/family.service";
 import { generateVaccinations } from "../vaccinations/vaccinations.service";
 import type { CreateChildInput, UpdateChildInput } from "./children.schema";
 
 type ChildInsert = InferInsertModel<typeof children>;
 
-export async function listChildren(parentId: string) {
+export async function listChildren(userId: string) {
   const db = getDb();
+  const ownerIds = await resolveFamilyOwnerIds(userId);
   return db
     .select()
     .from(children)
-    .where(and(eq(children.parentId, parentId), eq(children.status, "active")))
+    .where(and(inArray(children.parentId, ownerIds), eq(children.status, "active")))
     .orderBy(children.createdAt);
 }
 
-export async function getChild(childId: string, parentId: string) {
+export async function getChild(childId: string, userId: string) {
   const db = getDb();
   const [child] = await db
     .select()
@@ -26,15 +31,17 @@ export async function getChild(childId: string, parentId: string) {
     .limit(1);
 
   if (!child) throw new NotFoundError("Child not found");
-  if (child.parentId !== parentId) throw new ForbiddenError("Access denied");
+  const ownerIds = await resolveFamilyOwnerIds(userId);
+  if (!ownerIds.includes(child.parentId)) throw new ForbiddenError("Access denied");
 
   return child;
 }
 
-export async function createChild(parentId: string, input: CreateChildInput) {
+export async function createChild(userId: string, input: CreateChildInput) {
   const db = getDb();
+  const ownerId = await resolvePrimaryFamilyOwnerId(userId);
   const values: ChildInsert = {
-    parentId,
+    parentId: ownerId,
     name: input.name,
     dateOfBirth: input.dateOfBirth,
     gender: input.gender,
@@ -53,7 +60,7 @@ export async function createChild(parentId: string, input: CreateChildInput) {
   });
 }
 
-export async function updateChild(childId: string, parentId: string, input: UpdateChildInput) {
+export async function updateChild(childId: string, userId: string, input: UpdateChildInput) {
   const db = getDb();
 
   const [existing] = await db
@@ -63,7 +70,8 @@ export async function updateChild(childId: string, parentId: string, input: Upda
     .limit(1);
 
   if (!existing) throw new NotFoundError("Child not found");
-  if (existing.parentId !== parentId) throw new ForbiddenError("Access denied");
+  const ownerIds = await resolveFamilyOwnerIds(userId);
+  if (!ownerIds.includes(existing.parentId)) throw new ForbiddenError("Access denied");
 
   const set: Partial<ChildInsert> = { updatedAt: new Date() };
   if (input.name !== undefined) set.name = input.name;

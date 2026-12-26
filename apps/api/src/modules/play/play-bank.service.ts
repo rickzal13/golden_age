@@ -13,11 +13,15 @@ import {
   customSoundItemInput,
   customStoryInput,
 } from "@golden-age/shared";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "../../lib/db";
 import { customSoundItems, customStories } from "../../lib/db/schema";
 import { AppError, NotFoundError } from "../../lib/errors";
 import { chatCompletion } from "../../lib/llm";
+import {
+  resolveFamilyOwnerIds,
+  resolvePrimaryFamilyOwnerId,
+} from "../family/family.service";
 
 const CATEGORY_TONE: Record<SoundCategory, string> = {
   animals: "bg-amber-50 text-amber-700 border-amber-200",
@@ -81,16 +85,17 @@ function cleanJsonBlock(raw: string): string {
 
 export async function getFamilyPlayBank(userId: string): Promise<FamilyPlayBank> {
   const db = getDb();
+  const ownerIds = await resolveFamilyOwnerIds(userId);
   const [soundRows, storyRows] = await Promise.all([
     db
       .select()
       .from(customSoundItems)
-      .where(eq(customSoundItems.userId, userId))
+      .where(inArray(customSoundItems.userId, ownerIds))
       .orderBy(desc(customSoundItems.createdAt)),
     db
       .select()
       .from(customStories)
-      .where(eq(customStories.userId, userId))
+      .where(inArray(customStories.userId, ownerIds))
       .orderBy(desc(customStories.createdAt)),
   ]);
 
@@ -104,10 +109,11 @@ export async function createCustomSoundItem(
   userId: string,
   input: CustomSoundItemInput,
 ): Promise<CustomSoundItem> {
+  const ownerId = await resolvePrimaryFamilyOwnerId(userId);
   const [created] = await getDb()
     .insert(customSoundItems)
     .values({
-      userId,
+      userId: ownerId,
       category: input.category,
       labelId: input.labelId,
       labelEn: input.labelEn,
@@ -130,6 +136,7 @@ export async function updateCustomSoundItem(
   id: string,
   input: CustomSoundItemInput,
 ): Promise<CustomSoundItem> {
+  const ownerIds = await resolveFamilyOwnerIds(userId);
   const [updated] = await getDb()
     .update(customSoundItems)
     .set({
@@ -145,7 +152,7 @@ export async function updateCustomSoundItem(
       iconKey: input.iconKey,
       updatedAt: new Date(),
     })
-    .where(and(eq(customSoundItems.id, id), eq(customSoundItems.userId, userId)))
+    .where(and(eq(customSoundItems.id, id), inArray(customSoundItems.userId, ownerIds)))
     .returning();
 
   if (!updated) throw new NotFoundError("Custom sound item not found");
@@ -153,19 +160,21 @@ export async function updateCustomSoundItem(
 }
 
 export async function deleteCustomSoundItem(userId: string, id: string): Promise<void> {
+  const ownerIds = await resolveFamilyOwnerIds(userId);
   await getDb()
     .delete(customSoundItems)
-    .where(and(eq(customSoundItems.id, id), eq(customSoundItems.userId, userId)));
+    .where(and(eq(customSoundItems.id, id), inArray(customSoundItems.userId, ownerIds)));
 }
 
 export async function createCustomStory(
   userId: string,
   input: CustomStoryInput,
 ): Promise<CustomStory> {
+  const ownerId = await resolvePrimaryFamilyOwnerId(userId);
   const [created] = await getDb()
     .insert(customStories)
     .values({
-      userId,
+      userId: ownerId,
       ageLabelId: input.ageLabelId,
       ageLabelEn: input.ageLabelEn,
       domain: input.domain,
@@ -188,6 +197,7 @@ export async function updateCustomStory(
   id: string,
   input: CustomStoryInput,
 ): Promise<CustomStory> {
+  const ownerIds = await resolveFamilyOwnerIds(userId);
   const [updated] = await getDb()
     .update(customStories)
     .set({
@@ -203,7 +213,7 @@ export async function updateCustomStory(
       discussionEn: input.discussionEn,
       updatedAt: new Date(),
     })
-    .where(and(eq(customStories.id, id), eq(customStories.userId, userId)))
+    .where(and(eq(customStories.id, id), inArray(customStories.userId, ownerIds)))
     .returning();
 
   if (!updated) throw new NotFoundError("Custom story not found");
@@ -211,9 +221,10 @@ export async function updateCustomStory(
 }
 
 export async function deleteCustomStory(userId: string, id: string): Promise<void> {
+  const ownerIds = await resolveFamilyOwnerIds(userId);
   await getDb()
     .delete(customStories)
-    .where(and(eq(customStories.id, id), eq(customStories.userId, userId)));
+    .where(and(eq(customStories.id, id), inArray(customStories.userId, ownerIds)));
 }
 
 export async function generateAiSoundItem(

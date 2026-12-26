@@ -4,11 +4,12 @@ import {
   type MedicalRecordType,
   calculateAgeMonths,
 } from "@golden-age/shared";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "../../lib/db";
 import { children, growthRecords, telegramBindings, users } from "../../lib/db/schema";
 import { type ChatMessage, type ToolDefinition, chatCompletion } from "../../lib/llm";
 import { getUserFeatureAccess } from "../ai-access/ai-access.service";
+import { resolveFamilyOwnerIds } from "../family/family.service";
 import type { CreateGrowthInput } from "../growth/growth.schema";
 import { createGrowthRecord } from "../growth/growth.service";
 import { createMedicalRecord, getMedicalHistoryOverview } from "../medical/medical.service";
@@ -127,10 +128,11 @@ export function todayJakarta(): string {
 }
 
 async function listOwnedChildren(userId: string) {
+  const ownerIds = await resolveFamilyOwnerIds(userId);
   return getDb()
     .select()
     .from(children)
-    .where(and(eq(children.parentId, userId), eq(children.status, "active")))
+    .where(and(inArray(children.parentId, ownerIds), eq(children.status, "active")))
     .orderBy(children.createdAt);
 }
 
@@ -379,13 +381,14 @@ async function getSelectedChild(userId: string, chatId: string) {
     .limit(1);
 
   if (binding?.selectedChildId) {
+    const ownerIds = await resolveFamilyOwnerIds(userId);
     const [child] = await db
       .select()
       .from(children)
       .where(
         and(
           eq(children.id, binding.selectedChildId),
-          eq(children.parentId, userId),
+          inArray(children.parentId, ownerIds),
           eq(children.status, "active"),
         ),
       )

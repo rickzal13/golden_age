@@ -24,6 +24,7 @@ import { Modal } from "../../../components/ui/Modal";
 import { CardSkeleton, Skeleton } from "../../../components/ui/Skeleton";
 import { StatusDot } from "../../../components/ui/StatusDot";
 import { useToast } from "../../../components/ui/Toast";
+import { useAuth } from "../../../features/auth/hooks/useAuth";
 import { archiveChildApi, getChildApi, updateChildApi } from "../../../features/children/api";
 import { useGrowthSummary } from "../../../features/growth/hooks/useGrowthSummary";
 
@@ -31,6 +32,7 @@ export default function ChildDetailPage() {
   const { childId } = useParams<{ childId: string }>();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { user } = useAuth();
   const [child, setChild] = useState<Child | null>(null);
   const [editing, setEditing] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
@@ -201,10 +203,12 @@ export default function ChildDetailPage() {
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               Edit Profile
             </Button>
-            <Button variant="danger" size="sm" onClick={() => setConfirmArchive(true)}>
-              <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-              Archive
-            </Button>
+            {(!user || !child.parentId || child.parentId === user.id) && (
+              <Button variant="danger" size="sm" onClick={() => setConfirmArchive(true)}>
+                <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                Archive
+              </Button>
+            )}
           </div>
         </div>
 

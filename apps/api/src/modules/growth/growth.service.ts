@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "../../lib/db";
 import { children, growthRecords } from "../../lib/db/schema";
 import { ForbiddenError, NotFoundError } from "../../lib/errors";
+import { getChild } from "../children/children.service";
 import { computeZscore, getLmsAtAge, getWhoData } from "./growth.calculator";
 import type { CreateGrowthInput, UpdateGrowthInput } from "./growth.schema";
 
@@ -186,15 +187,8 @@ export async function getChartData(childId: string, parentId: string, chartType:
   return { points, percentileCurves, childName: "" };
 }
 
-async function verifyOwnership(childId: string, parentId: string) {
-  const db = getDb();
-  const [child] = await db
-    .select({ parentId: children.parentId })
-    .from(children)
-    .where(eq(children.id, childId))
-    .limit(1);
-  if (!child) throw new NotFoundError("Child not found");
-  if (child.parentId !== parentId) throw new ForbiddenError("Access denied");
+async function verifyOwnership(childId: string, userId: string) {
+  await getChild(childId, userId);
 }
 
 export async function getGrowthSummary(childId: string, parentId: string) {
