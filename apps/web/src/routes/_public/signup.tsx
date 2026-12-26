@@ -1,8 +1,16 @@
+import { AlertCircle, ArrowLeft, Sprout } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
+import { Button } from "../../components/ui/Button";
+import { GoogleButton } from "../../components/ui/GoogleButton";
+import { Input } from "../../components/ui/Input";
+import { LanguageToggle } from "../../components/ui/LanguageToggle";
 import { registerApi } from "../../features/auth/api";
 
 export default function SignupPage() {
+  const { i18n } = useTranslation();
+  const isId = i18n.language === "id";
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,9 +33,13 @@ export default function SignupPage() {
       const message = body?.body?.error?.message;
 
       if (body?.status === 409) {
-        setError(message || "Email already registered");
+        setError(
+          message || (isId ? "Email sudah terdaftar." : "Email already registered."),
+        );
       } else {
-        setError(message || "Registration failed. Please try again.");
+        setError(
+          message || (isId ? "Pendaftaran gagal. Silakan coba lagi." : "Registration failed. Please try again."),
+        );
       }
     } finally {
       setLoading(false);
@@ -35,77 +47,112 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center px-6 py-12">
-      <div className="mx-auto w-full max-w-sm">
-        <h1 className="text-center text-2xl font-bold text-teal-700">Create Your Parent Account</h1>
-        <p className="mt-2 text-center text-sm text-gray-500">
-          Start tracking your child&apos;s growth and development
-        </p>
+    <div className="flex min-h-screen flex-col bg-canvas px-4 py-6 sm:px-6">
+      <div className="mx-auto flex w-full max-w-md items-center justify-between">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-teal-700"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {isId ? "Kembali" : "Back to home"}
+        </Link>
+        <LanguageToggle />
+      </div>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+      <div className="flex flex-1 items-center justify-center py-8">
+        <div className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 shadow-sm sm:p-8">
+          <div className="text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-sm">
+              <Sprout className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink">
+              {isId ? "Buat Akun Orang Tua" : "Create your account"}
+            </h1>
+            <p className="mt-1.5 text-sm text-ink-muted">
+              {isId
+                ? "Mulai pantau tumbuh kembang anak dengan tenang."
+                : "Start tracking your child's growth and development."}
+            </p>
+          </div>
+
           {error && (
-            <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
+            <div
+              role="alert"
+              className="mt-6 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
           )}
 
-          <div>
-            <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">
-              Full Name
-            </label>
-            <input
+          <div className="mt-6">
+            <GoogleButton label={isId ? "Daftar dengan Google" : "Continue with Google"} />
+          </div>
+
+          <div className="my-6 flex items-center gap-3">
+            <span className="h-px flex-1 bg-line" aria-hidden="true" />
+            <span className="text-xs font-medium uppercase tracking-wider text-ink-subtle">
+              {isId ? "atau dengan email" : "or with email"}
+            </span>
+            <span className="h-px flex-1 bg-line" aria-hidden="true" />
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Input
               id="fullName"
+              label={isId ? "Nama Lengkap" : "Full Name"}
               type="text"
               required
+              autoComplete="name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+              placeholder={isId ? "Nama Anda" : "Your full name"}
             />
-          </div>
 
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-              Email
-            </label>
-            <input
+            <Input
               id="email"
+              label="Email"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+              placeholder="you@example.com"
             />
-          </div>
 
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-              Password
-            </label>
-            <input
+            <Input
               id="password"
+              label={isId ? "Kata sandi" : "Password"}
               type="password"
               required
               minLength={8}
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-              placeholder="At least 8 characters"
+              placeholder={isId ? "Minimal 8 karakter" : "At least 8 characters"}
             />
-          </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 disabled:opacity-50"
-          >
-            {loading ? "Creating account..." : "Create account"}
-          </button>
-        </form>
+            <Button type="submit" size="lg" loading={loading} className="w-full">
+              {loading
+                ? isId
+                  ? "Membuat akun…"
+                  : "Creating account…"
+                : isId
+                  ? "Buat akun"
+                  : "Create account"}
+            </Button>
+          </form>
 
-        <p className="mt-6 text-center text-sm text-gray-500">
-          Already have an account?{" "}
-          <Link to="/login" className="font-medium text-teal-600 hover:text-teal-700">
-            Sign in
-          </Link>
-        </p>
+          <p className="mt-6 text-center text-sm text-ink-muted">
+            {isId ? "Sudah punya akun? " : "Already have an account? "}
+            <Link
+              to="/login"
+              className="font-semibold text-teal-700 hover:text-teal-800 hover:underline"
+            >
+              {isId ? "Masuk" : "Sign in"}
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

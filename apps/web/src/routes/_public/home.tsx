@@ -1,356 +1,507 @@
+import {
+  Activity,
+  ArrowRight,
+  Bot,
+  Brain,
+  Heart,
+  Mail,
+  Send,
+  Sparkles,
+  Stethoscope,
+  Syringe,
+  Utensils,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { FAQSection } from "../../features/landing/components/FAQSection";
-import { FeatureSection } from "../../features/landing/components/FeatureSection";
+import {
+  type FeatureCard,
+  FeatureSection,
+} from "../../features/landing/components/FeatureSection";
+import { Footer } from "../../features/landing/components/Footer";
 import { HeroSection } from "../../features/landing/components/HeroSection";
 import { LandingHeader } from "../../features/landing/components/LandingHeader";
 
-const whyParentsCards = [
-  {
-    icon: "📈",
-    title: "Growth Monitoring",
-    description:
-      "Track weight, height, and head circumference using WHO standards. See your child's growth chart at a glance with color-coded indicators.",
-  },
-  {
-    icon: "🧠",
-    title: "Development Milestones",
-    description:
-      "Know what to expect at every age. Track motor, language, cognitive, and social-emotional skills with age-appropriate checklists.",
-  },
-  {
-    icon: "💉",
-    title: "Vaccination Tracking",
-    description:
-      "Never miss a vaccine. Follow your country's immunization schedule with automatic reminders for upcoming and missed doses.",
-  },
-  {
-    icon: "🥗",
-    title: "Nutrition Records",
-    description:
-      "Log meals, track breastfeeding sessions, and monitor complementary feeding — ensuring your child gets the right nutrition.",
-  },
-  {
-    icon: "🔔",
-    title: "Smart Reminders",
-    description:
-      "Get timely Telegram notifications for vaccines, check-ups, and milestones — never miss an important date.",
-  },
-  {
-    icon: "👨‍👩‍👧‍👦",
-    title: "Family Collaboration",
-    description:
-      "Share your child's progress with grandparents, partners, and healthcare providers. Everyone stays connected and informed.",
-  },
-];
-
-const featureCards = [
-  {
-    icon: "👶",
-    title: "Child Profiles",
-    description:
-      "Create profiles for each child with birth metrics. Track prematurity-adjusted growth from day one.",
-  },
-  {
-    icon: "📊",
-    title: "Growth Charts",
-    description:
-      "Interactive WHO growth charts with percentile curves. Understand your child's growth trajectory instantly.",
-  },
-  {
-    icon: "✅",
-    title: "Milestone Tracking",
-    description:
-      "Age-based developmental checklists. Get alerts if a milestone is missed — early detection matters.",
-  },
-  {
-    icon: "📅",
-    title: "Vaccination Schedule",
-    description:
-      "Country-specific immunization schedules. Digital vaccination record with completion progress.",
-  },
-  {
-    icon: "🍎",
-    title: "Nutrition Monitoring",
-    description:
-      "Daily meal logging, breastfeeding timer, and complementary feeding guidance for every stage.",
-  },
-  {
-    icon: "📋",
-    title: "Medical Records",
-    description:
-      "Keep clinic visits, diagnoses, medications, and lab results organized in one place.",
-  },
-  {
-    icon: "🤖",
-    title: "AI Assistant",
-    description:
-      "Ask questions about your child's data and log updates right from Telegram — chat, record, and get reminded without opening the app.",
-  },
-];
-
-const telegramCommands = [
-  { cmd: "/weight 8.2", desc: "Record weight" },
-  { cmd: "/height 75", desc: "Record height" },
-  { cmd: "/vaccine", desc: "Status & record vaccines" },
-  { cmd: "/milestone", desc: "Mark milestones achieved" },
-  { cmd: "/medical doctor Routine checkup", desc: "Record medical history" },
-  { cmd: "\u201cWhat is Aisyah's latest weight?\u201d", desc: "Chat with the AI" },
-];
-
-const steps = [
-  {
-    number: "1",
-    title: "Create an account",
-    description: "Sign up as a parent in under a minute.",
-  },
-  {
-    number: "2",
-    title: "Add your child",
-    description: "Enter name, date of birth, and birth measurements.",
-  },
-  {
-    number: "3",
-    title: "Record growth & activities",
-    description: "Log weight, height, milestones, meals, and vaccines regularly.",
-  },
-  {
-    number: "4",
-    title: "Track progress & get reminders",
-    description: "View growth charts, receive alerts, and share with family and doctors.",
-  },
-];
-
-const faqItems = [
-  {
-    question: "What is the Golden Age?",
-    answer:
-      "The Golden Age refers to the first 1,000 days of a child's life — from conception to age 2 — a critical window for brain development, physical growth, and emotional well-being. Proper nutrition, healthcare, and stimulation during this period shape lifelong health outcomes.",
-  },
-  {
-    question: "Who can use this app?",
-    answer:
-      "Golden Age is designed for parents, grandparents, pediatricians, midwives, and community health workers. Anyone involved in a child's care can use it — with role-based access to protect privacy.",
-  },
-  {
-    question: "Is my child's data secure?",
-    answer:
-      "Yes. All data is encrypted in transit and at rest. We use industry-standard security practices including JWT authentication, role-based access control, and never share your data without explicit consent. You control who can see your child's information.",
-  },
-  {
-    question: "Can multiple family members participate?",
-    answer:
-      "Absolutely. The family sharing feature lets you invite grandparents, your partner, and other caregivers. You can set different permission levels — view-only, editor, or full admin access — for each family member.",
-  },
-  {
-    question: "Does this replace doctor visits?",
-    answer:
-      "No. Golden Age is a monitoring and record-keeping tool — it does not diagnose or replace professional medical care. It helps you stay informed and prepared for conversations with your pediatrician by keeping all your child's health data organized in one place.",
-  },
-  {
-    question: "Can I track my child from Telegram?",
-    answer:
-      "Yes! Connect your Telegram account and you can ask questions about your child's data, log weight and height, record vaccines and milestones, and note medical visits — all with simple commands. Reminders arrive in Telegram too, and everything stays synced with the web app.",
-  },
-  {
-    question: "Is Golden Age free?",
-    answer:
-      "Yes, the core features — growth tracking, milestone checklists, vaccination schedule, and family sharing — are free for parents. We offer premium plans for clinics and healthcare providers with advanced analytics and patient management tools.",
-  },
-];
-
 export default function HomePage() {
+  const { i18n } = useTranslation();
+  const isId = i18n.language === "id";
+
+  const featureCards: FeatureCard[] = isId
+    ? [
+        {
+          icon: <Activity className="h-5 w-5" aria-hidden="true" />,
+          title: "Grafik Pertumbuhan WHO",
+          description:
+            "Pantau berat, tinggi, dan lingkar kepala dengan kurva persentil WHO interaktif dan indikator status warna yang jelas.",
+        },
+        {
+          icon: <Syringe className="h-5 w-5" aria-hidden="true" />,
+          title: "Jadwal Imunisasi IDAI",
+          description:
+            "Ikuti jadwal imunisasi anak lengkap dengan progres dosis dasar & booster, catatan KIPI, dan kartu imunisasi siap cetak.",
+        },
+        {
+          icon: <Sparkles className="h-5 w-5" aria-hidden="true" />,
+          title: "Milestone & Skrining KPSP",
+          description:
+            "Checklist perkembangan sesuai usia dilengkapi skrining KPSP, deteksi tanda bahaya dini, dan panduan stimulasi harian.",
+        },
+        {
+          icon: <Utensils className="h-5 w-5" aria-hidden="true" />,
+          title: "Nutrisi & MPASI",
+          description:
+            "Catat sesi ASI, makan utama, keragaman kelompok gizi, dan reaksi alergi makanan beserta panduan tekstur sesuai usia.",
+        },
+        {
+          icon: <Stethoscope className="h-5 w-5" aria-hidden="true" />,
+          title: "Riwayat Medis",
+          description:
+            "Simpan kunjungan dokter, diagnosis, alergi aktif, obat, dan jadwal kontrol ulang di satu garis waktu yang rapi.",
+        },
+        {
+          icon: <Bot className="h-5 w-5" aria-hidden="true" />,
+          title: "Asisten AI & Pengingat Telegram",
+          description:
+            "Tanya kondisi anak, catat berat/tinggi/vaksin, dan terima pengingat tepat waktu langsung lewat Telegram tanpa membuka aplikasi.",
+        },
+      ]
+    : [
+        {
+          icon: <Activity className="h-5 w-5" aria-hidden="true" />,
+          title: "WHO Growth Charts",
+          description:
+            "Track weight, height, and head circumference against interactive WHO percentile curves with clear status indicators.",
+        },
+        {
+          icon: <Syringe className="h-5 w-5" aria-hidden="true" />,
+          title: "IDAI Vaccination Schedule",
+          description:
+            "Follow the national immunization timeline with primary & booster progress, AEFI logs, and printable vaccination cards.",
+        },
+        {
+          icon: <Sparkles className="h-5 w-5" aria-hidden="true" />,
+          title: "Milestones & KPSP Screening",
+          description:
+            "Age-based developmental checklists paired with KPSP screening, early red-flag detection, and daily stimulation guides.",
+        },
+        {
+          icon: <Utensils className="h-5 w-5" aria-hidden="true" />,
+          title: "Nutrition & MPASI Logs",
+          description:
+            "Log breastfeeding sessions, daily meals, food group diversity, and reactions alongside age-appropriate texture guidance.",
+        },
+        {
+          icon: <Stethoscope className="h-5 w-5" aria-hidden="true" />,
+          title: "Medical History",
+          description:
+            "Keep doctor visits, active allergies, diagnoses, treatments, and follow-up schedules organized in one timeline.",
+        },
+        {
+          icon: <Bot className="h-5 w-5" aria-hidden="true" />,
+          title: "Telegram AI & Reminders",
+          description:
+            "Ask questions, log growth or vaccines, and receive timely reminders directly in Telegram — synced with the web app.",
+        },
+      ];
+
+  const telegramCommands = isId
+    ? [
+        { cmd: "/weight 8.2", desc: "Catat berat badan" },
+        { cmd: "/height 75", desc: "Catat tinggi badan" },
+        { cmd: "/vaccine", desc: "Cek & catat imunisasi" },
+        { cmd: "/milestone", desc: "Tandai tonggak tercapai" },
+        { cmd: "/status", desc: "Ringkasan tumbuh kembang" },
+        { cmd: "“Berapa berat terakhir Aisyah?”", desc: "Tanya asisten AI" },
+      ]
+    : [
+        { cmd: "/weight 8.2", desc: "Log weight" },
+        { cmd: "/height 75", desc: "Log height" },
+        { cmd: "/vaccine", desc: "Check & record vaccines" },
+        { cmd: "/milestone", desc: "Mark milestones achieved" },
+        { cmd: "/status", desc: "Latest growth & milestones" },
+        { cmd: "“What is Aisyah's latest weight?”", desc: "Ask the AI assistant" },
+      ];
+
+  const steps = isId
+    ? [
+        {
+          number: "1",
+          title: "Buat akun orang tua",
+          description: "Daftar dalam hitungan detik dan pilih bahasa favorit Anda.",
+        },
+        {
+          number: "2",
+          title: "Tambahkan profil anak",
+          description: "Isi nama, tanggal lahir, dan catatan kelahiran dasar.",
+        },
+        {
+          number: "3",
+          title: "Catat rutin dengan mudah",
+          description: "Simpan pertumbuhan, imunisasi, nutrisi, dan milestone dari web atau Telegram.",
+        },
+        {
+          number: "4",
+          title: "Pantau & terima pengingat",
+          description: "Lihat tren di dashboard bersih dan dapatkan pengingat jadwal tepat waktu.",
+        },
+      ]
+    : [
+        {
+          number: "1",
+          title: "Create an account",
+          description: "Sign up as a parent in under a minute and pick EN or ID.",
+        },
+        {
+          number: "2",
+          title: "Add your child",
+          description: "Enter name, date of birth, and optional birth measurements.",
+        },
+        {
+          number: "3",
+          title: "Log updates simply",
+          description: "Record growth, vaccines, meals, and milestones from web or Telegram.",
+        },
+        {
+          number: "4",
+          title: "Track & get reminded",
+          description: "Read trends in 3 seconds and receive timely reminders before due dates.",
+        },
+      ];
+
+  const faqItems = isId
+    ? [
+        {
+          question: "Apa itu masa Golden Age?",
+          answer:
+            "Masa Golden Age merujuk pada 1.000 hari pertama kehidupan hingga usia 5 tahun — periode paling penting bagi perkembangan otak, pertumbuhan fisik, dan kesehatan emosional anak.",
+        },
+        {
+          question: "Apakah data anak saya aman?",
+          answer:
+            "Ya. Kredensial terenkripsi saat dikirim, autentikasi memakai JWT RS256 dan cookie HttpOnly, dan data setiap anak hanya dapat diakses oleh pemilik akun yang sah.",
+        },
+        {
+          question: "Apakah Golden Age menggantikan dokter anak?",
+          answer:
+            "Tidak. Golden Age adalah alat pencatatan dan pemantauan untuk membantu orang tua lebih siap saat berkonsultasi dengan dokter atau tenaga kesehatan.",
+        },
+        {
+          question: "Bisakah saya terhubung dengan lebih dari satu akun Telegram?",
+          answer:
+            "Bisa. Anda dapat menautkan beberapa akun Telegram (misalnya ayah dan ibu) di halaman Profile → Notifications & Telegram agar sama-sama menerima pengingat dan dapat mencatat data.",
+        },
+        {
+          question: "Apakah fitur berbagi keluarga (Family Sharing) sudah tersedia?",
+          answer:
+            "Saat ini akun keluarga dapat berbagi akses pengingat melalui multi-akun Telegram. Fitur undangan akun web terpisah dengan peran viewer/editor masuk dalam roadmap pengembangan berikutnya.",
+        },
+        {
+          question: "Apakah Golden Age gratis digunakan?",
+          answer:
+            "Ya, seluruh fitur inti untuk orang tua — grafik pertumbuhan, imunisasi, milestone, KPSP, nutrisi, riwayat medis, dan asisten Telegram — gratis digunakan.",
+        },
+      ]
+    : [
+        {
+          question: "What is the Golden Age?",
+          answer:
+            "The Golden Age refers to the first 1,000 days of a child's life through age 5 — a critical window for brain development, physical growth, and emotional well-being.",
+        },
+        {
+          question: "Is my child's data secure?",
+          answer:
+            "Yes. Credentials are encrypted in transit, authentication uses RS256 JWT with HttpOnly refresh cookies, and child records are strictly scoped to their owner.",
+        },
+        {
+          question: "Does this replace doctor visits?",
+          answer:
+            "No. Golden Age is a calm monitoring and record-keeping tool that helps you bring organized growth, vaccination, and medical history to every pediatric visit.",
+        },
+        {
+          question: "Can I connect more than one Telegram account?",
+          answer:
+            "Yes! You can bind multiple Telegram accounts (for example both parents) under Profile → Notifications & Telegram so everyone receives reminders and can log updates.",
+        },
+        {
+          question: "Is web-based Family Sharing available yet?",
+          answer:
+            "Right now families can stay synced via multi-account Telegram binding. Separate web-app invitations with viewer/editor roles are planned on our upcoming roadmap.",
+        },
+        {
+          question: "Is Golden Age free?",
+          answer:
+            "Yes, the core tracking features for parents — WHO growth charts, vaccinations, milestones, KPSP, nutrition, medical history, and Telegram assistant — are free.",
+        },
+      ];
+
   return (
-    <div className="bg-gray-50">
+    <div className="min-h-screen bg-canvas text-ink">
       <LandingHeader />
 
-      <HeroSection id="home" />
+      <main>
+        <HeroSection id="home" />
 
-      {/* What is the Golden Age */}
-      <section id="about" className="bg-white px-6 py-16 sm:py-20">
-        <div className="mx-auto max-w-3xl">
-          <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">What is the Golden Age?</h2>
-          <div className="mt-6 space-y-4 text-base leading-relaxed text-gray-500">
-            <p>
-              The first years of life are critical. From birth to age 5, a child&apos;s brain
-              develops faster than at any other time — forming over 1 million neural connections
-              every second.
-            </p>
-            <p>
-              During this <strong className="font-medium text-gray-700">Golden Age</strong>, proper
-              nutrition, healthcare, stimulation, and emotional support shape lifelong health,
-              learning ability, and well-being. Regular monitoring helps detect issues early — when
-              intervention is most effective.
-            </p>
-            <div className="mt-8 grid gap-6 sm:grid-cols-3">
-              <div className="rounded-xl border border-amber-100 bg-amber-50/50 p-5">
-                <h3 className="text-sm font-semibold text-amber-800">Brain Development</h3>
-                <p className="mt-2 text-sm text-amber-700">
-                  90% of brain growth happens before age 5. Early experiences build the foundation
-                  for all future learning and behavior.
+        {/* What is the Golden Age */}
+        <section id="about" className="border-y border-line bg-surface px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mx-auto max-w-5xl">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+                {isId ? "Mengapa Ini Penting" : "Why It Matters"}
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                {isId ? "Apa itu masa Golden Age?" : "What is the Golden Age?"}
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-ink-muted">
+                {isId
+                  ? "Dari lahir hingga usia 5 tahun, otak anak berkembang sangat pesat membentuk lebih dari 1 juta koneksi saraf setiap detik. Nutrisi, imunisasi, stimulasi, dan pemantauan rutin membentuk fondasi kesehatan seumur hidup."
+                  : "From birth to age 5, a child's brain forms over 1 million neural connections every second. Consistent nutrition, immunizations, stimulation, and monitoring lay the foundation for lifelong well-being."}
+              </p>
+            </div>
+
+            <div className="mt-12 grid gap-6 sm:grid-cols-3">
+              <div className="rounded-2xl border border-amber-200/70 bg-amber-50/60 p-6">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                  <Brain className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h3 className="mt-4 text-base font-semibold text-ink">
+                  {isId ? "Perkembangan Otak" : "Brain Development"}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  {isId
+                    ? "90% pertumbuhan otak terjadi sebelum usia 5 tahun — pengalaman awal membentuk kemampuan belajar dan perilaku."
+                    : "90% of brain growth happens before age 5. Early experiences build the foundation for learning and behavior."}
                 </p>
               </div>
-              <div className="rounded-xl border border-teal-100 bg-teal-50/50 p-5">
-                <h3 className="text-sm font-semibold text-teal-800">Physical Growth</h3>
-                <p className="mt-2 text-sm text-teal-700">
-                  Children triple their birth weight by 12 months. Tracking growth against WHO
-                  standards ensures they stay on a healthy path.
+              <div className="rounded-2xl border border-teal-200/70 bg-teal-50/60 p-6">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-800">
+                  <Activity className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h3 className="mt-4 text-base font-semibold text-ink">
+                  {isId ? "Pertumbuhan Fisik" : "Physical Growth"}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  {isId
+                    ? "Berat lahir biasanya naik tiga kali lipat pada usia 12 bulan. Kurva WHO membantu memantau lintasan sehatnya."
+                    : "Children triple their birth weight by 12 months. WHO standards help keep their trajectory on a healthy path."}
                 </p>
               </div>
-              <div className="rounded-xl border border-rose-100 bg-rose-50/50 p-5">
-                <h3 className="text-sm font-semibold text-rose-800">Emotional Health</h3>
-                <p className="mt-2 text-sm text-rose-700">
-                  Loving, responsive relationships in early childhood create secure attachment —
-                  critical for mental health throughout life.
+              <div className="rounded-2xl border border-rose-200/70 bg-rose-50/60 p-6">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+                  <Heart className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h3 className="mt-4 text-base font-semibold text-ink">
+                  {isId ? "Kesehatan Emosional" : "Emotional Health"}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  {isId
+                    ? "Ikatan yang hangat dan responsif membangun rasa aman — kunci kesehatan mental sepanjang hidup."
+                    : "Responsive, loving relationships create secure attachment — essential for lifelong mental well-being."}
                 </p>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Why Parents Need This App */}
-      <FeatureSection
-        title="Why Parents Need Golden Age"
-        subtitle="Everything you need to monitor your child's health — all in one place"
-        cards={whyParentsCards}
-        columns={3}
-      />
+        {/* Unified 6-card Feature Grid (symmetrical 3x2, zero orphan cards) */}
+        <FeatureSection
+          id="features"
+          surface="canvas"
+          eyebrow={isId ? "Fitur Utama" : "Everything in One Place"}
+          title={
+            isId
+              ? "Dirancang tenang agar terbaca dalam 3 detik"
+              : "Designed calm, readable in 3 seconds"
+          }
+          subtitle={
+            isId
+              ? "Satu aplikasi rapi untuk memantau seluruh kebutuhan tumbuh kembang anak."
+              : "Every core health tool parents need — thoughtfully organized without clutter."
+          }
+          cards={featureCards}
+          columns={3}
+        />
 
-      {/* Key Features */}
-      <section id="features" className="bg-white px-6 py-16 sm:py-20">
-        <div className="mx-auto max-w-5xl">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">Key Features</h2>
-            <p className="mt-3 text-base text-gray-500">
-              Designed with parents and pediatricians for complete child health monitoring
-            </p>
-          </div>
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featureCards.map((card) => (
-              <div
-                key={card.title}
-                className="rounded-xl border border-gray-100 bg-gray-50 p-6 transition-shadow hover:shadow-md"
-              >
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-white text-lg shadow-sm">
-                  {card.icon}
-                </div>
-                <h3 className="text-base font-semibold text-gray-900">{card.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-gray-500">{card.description}</p>
+        {/* Golden Age on Telegram */}
+        <section id="telegram" className="border-y border-line bg-surface px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mx-auto max-w-6xl">
+            <div className="items-center gap-12 lg:grid lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+                  Telegram AI Assistant
+                </p>
+                <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                  {isId ? "Golden Age, langsung di Telegram" : "Golden Age, right on Telegram"}
+                </h2>
+                <p className="mt-3 text-base leading-relaxed text-ink-muted">
+                  {isId
+                    ? "Tanya perkembangan anak, catat penimbangan, dan terima pengingat jadwal tanpa harus selalu membuka browser."
+                    : "Chat naturally, log updates in seconds, and receive vaccine or check-up reminders without opening the app."}
+                </p>
+                <p className="mt-5 text-sm text-ink-subtle">
+                  {isId ? "Hubungkan di " : "Connect under "}
+                  <span className="font-semibold text-teal-700">
+                    Profile → Notifications &amp; Telegram
+                  </span>
+                </p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* Golden Age on Telegram */}
-      <section id="telegram" className="bg-gradient-to-b from-teal-50 to-white px-6 py-16 sm:py-20">
-        <div className="mx-auto max-w-5xl">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">
-              Golden Age, right on Telegram
+              <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:col-span-7 lg:mt-0">
+                {telegramCommands.map((item) => (
+                  <div
+                    key={item.cmd}
+                    className="rounded-2xl border border-line bg-surface-warm/70 p-4 transition-colors hover:border-teal-200"
+                  >
+                    <p className="font-mono text-sm font-semibold text-teal-800">{item.cmd}</p>
+                    <p className="mt-1 text-xs text-ink-muted">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Why Early Detection Matters */}
+        <section id="benefits" className="bg-canvas px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mx-auto max-w-3xl space-y-6">
+            <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+              {isId ? "Kesadaran, Bukan Kecemasan" : "Awareness, Not Anxiety"}
+            </p>
+            <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              {isId ? "Mengapa deteksi dini sangat berarti" : "Why early detection matters"}
             </h2>
-            <p className="mt-3 text-base text-gray-500">
-              Chat, log, and get reminders — without opening the app.
+            <p className="text-base leading-relaxed text-ink-muted">
+              {isId
+                ? "Pemantauan rutin bukan untuk membuat cemas, melainkan membangun kepekaan. Perubahan kecil yang sering terlewat akan langsung terlihat jelas pada grafik pertumbuhan dan riwayat perkembangan."
+                : "Regular monitoring isn't about worry — it's about awareness. Small patterns that are easy to miss become clear right away on a growth chart and milestone timeline."}
             </p>
-          </div>
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {telegramCommands.map((item) => (
-              <div
-                key={item.cmd}
-                className="rounded-xl border border-teal-100 bg-white p-5 shadow-sm"
-              >
-                <p className="font-mono text-sm font-semibold text-teal-700">{item.cmd}</p>
-                <p className="mt-1 text-sm text-gray-500">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-8 text-center text-sm text-gray-400">
-            Connect your account under{" "}
-            <span className="font-medium text-teal-600">
-              Profile → Notifications → Connect Telegram
-            </span>
-          </p>
-        </div>
-      </section>
-
-      {/* Why Early Detection Matters */}
-      <section id="benefits" className="bg-gradient-to-b from-teal-50 to-white px-6 py-16 sm:py-20">
-        <div className="mx-auto max-w-3xl">
-          <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">
-            Why Early Detection Matters
-          </h2>
-          <div className="mt-6 space-y-4 text-base leading-relaxed text-gray-500">
-            <p>
-              Regular monitoring is not about anxiety — it&apos;s about awareness. When you track
-              your child&apos;s growth consistently, you notice patterns. Small changes that might
-              otherwise go unnoticed become visible on a growth chart.
-            </p>
-            <div className="border-l-4 border-teal-500 bg-white py-3 pl-4 pr-6">
-              <p className="text-sm font-medium text-teal-700">
-                Early intervention is the most powerful tool in child health. The sooner a delay or
-                deficiency is identified, the easier it is to address — often with simple changes to
-                nutrition or routine.
+            <blockquote className="rounded-r-2xl border-l-4 border-teal-600 bg-surface px-5 py-4 shadow-sm">
+              <p className="text-sm font-medium leading-relaxed text-teal-800">
+                {isId
+                  ? "Intervensi dini adalah langkah paling efektif bagi kesehatan anak. Semakin cepat perubahan dikenali, semakin mudah ditangani bersama tenaga kesehatan."
+                  : "Early intervention is the most powerful tool in child health. The sooner a delay or deficiency is spotted, the easier it is to support — often with simple changes to nutrition or routine."}
               </p>
-            </div>
-            <p>
-              Golden Age doesn&apos;t replace your pediatrician. It makes every visit more
-              productive by giving you organized data to share — growth trends, milestone timelines,
-              and vaccination history — all at your fingertips.
-            </p>
+            </blockquote>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* How It Works */}
-      <section id="workflow" className="bg-white px-6 py-16 sm:py-20">
-        <div className="mx-auto max-w-3xl text-center">
-          <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">How It Works</h2>
-          <p className="mt-3 text-base text-gray-500">
-            Get started in minutes — no medical knowledge required
-          </p>
+        {/* How It Works */}
+        <section id="workflow" className="border-y border-line bg-surface px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mx-auto max-w-5xl text-center">
+            <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+              {isId ? "Langkah Mudah" : "Simple Workflow"}
+            </p>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              {isId ? "Cara kerja Golden Age" : "How it works"}
+            </h2>
+            <p className="mt-3 text-base text-ink-muted">
+              {isId
+                ? "Mulai dalam hitungan menit — tanpa perlu latar belakang medis."
+                : "Get started in minutes — no medical knowledge required."}
+            </p>
 
-          <div className="mt-12 grid gap-6 sm:grid-cols-4">
-            {steps.map((step) => (
-              <div key={step.number} className="group">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-teal-600 text-base font-bold text-white shadow-sm transition-transform group-hover:scale-110">
-                  {step.number}
+            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {steps.map((step) => (
+                <div
+                  key={step.number}
+                  className="rounded-2xl border border-line bg-surface-warm/60 p-6 text-left"
+                >
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 text-sm font-bold text-white shadow-sm">
+                    {step.number}
+                  </span>
+                  <h3 className="mt-4 text-sm font-bold text-ink">{step.title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                    {step.description}
+                  </p>
                 </div>
-                <h3 className="mt-4 text-sm font-semibold text-gray-900">{step.title}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-gray-500">{step.description}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* FAQ */}
-      <FAQSection id="faq" items={faqItems} />
+        {/* FAQ */}
+        <FAQSection
+          id="faq"
+          eyebrow={isId ? "Pertanyaan Umum" : "FAQ"}
+          title={isId ? "Yang sering ditanyakan" : "Frequently Asked Questions"}
+          items={faqItems}
+        />
 
-      {/* Contact */}
-      <section id="contact" className="bg-white px-6 py-16 sm:py-20">
-        <div className="mx-auto max-w-3xl text-center">
-          <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">Contact</h2>
-          <p className="mt-3 text-base text-gray-500">
-            Questions or feedback? We&apos;d love to hear from you.
-          </p>
-          <div className="mt-10 grid gap-4 text-left sm:grid-cols-2">
-            <div className="rounded-xl border border-gray-100 bg-gray-50 p-6">
-              <p className="text-sm font-semibold text-gray-900">Email</p>
-              <a
-                href="mailto:support@goldenage.app"
-                className="mt-1 block text-sm text-teal-600 hover:text-teal-700"
+        {/* Closing CTA */}
+        <section className="bg-canvas px-4 pb-16 sm:px-6 sm:pb-24">
+          <div className="mx-auto max-w-5xl rounded-3xl bg-teal-900 px-6 py-12 text-center text-white shadow-sm sm:px-12 sm:py-16">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              {isId
+                ? "Mulai pantau tumbuh kembang si kecil hari ini"
+                : "Start tracking your child's journey today"}
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm text-teal-100 sm:text-base">
+              {isId
+                ? "Buat akun gratis dalam hitungan detik dan rasakan pengalaman pencatatan kesehatan anak yang lebih tenang."
+                : "Create a free parent account in seconds and experience calmer, clearer child health tracking."}
+            </p>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link
+                to="/signup"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-teal-900 shadow-sm transition-colors hover:bg-teal-50"
               >
-                support@goldenage.app
-              </a>
-            </div>
-            <div className="rounded-xl border border-gray-100 bg-gray-50 p-6">
-              <p className="text-sm font-semibold text-gray-900">Telegram</p>
-              <p className="mt-1 text-sm text-gray-500">
-                Connect your account under Settings → Notifications to chat with our assistant.
-              </p>
+                {isId ? "Daftar Gratis" : "Create Free Account"}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                to="/login"
+                className="inline-flex items-center justify-center rounded-xl border border-teal-700 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-800"
+              >
+                {isId ? "Masuk" : "Sign In"}
+              </Link>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        {/* Contact */}
+        <section id="contact" className="border-t border-line bg-surface px-4 py-16 sm:px-6">
+          <div className="mx-auto max-w-4xl text-center">
+            <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              {isId ? "Kontak & Bantuan" : "Contact"}
+            </h2>
+            <p className="mt-2 text-sm text-ink-muted sm:text-base">
+              {isId
+                ? "Ada pertanyaan atau masukan? Kami senang mendengarnya."
+                : "Questions or feedback? We'd love to hear from you."}
+            </p>
+            <div className="mt-8 grid gap-4 text-left sm:grid-cols-2">
+              <div className="flex items-start gap-4 rounded-2xl border border-line bg-surface-warm/60 p-5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                  <Mail className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-ink">Email</p>
+                  <a
+                    href="mailto:support@goldenage.app"
+                    className="mt-0.5 block text-sm font-medium text-teal-700 hover:underline"
+                  >
+                    support@goldenage.app
+                  </a>
+                </div>
+              </div>
+              <div className="flex items-start gap-4 rounded-2xl border border-line bg-surface-warm/60 p-5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                  <Send className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-ink">Telegram</p>
+                  <p className="mt-0.5 text-sm text-ink-muted">
+                    {isId
+                      ? "Hubungkan akun di Profile → Notifications & Telegram untuk chat dengan asisten."
+                      : "Connect your account under Profile → Notifications & Telegram to chat with our assistant."}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <Footer />
     </div>
   );
 }

@@ -262,6 +262,15 @@ export default function ProfilePage() {
             </div>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+            <dt className="text-ink-subtle">Sign-in Method</dt>
+            <dd className="flex flex-wrap gap-1.5">
+              {user.connectedProviders?.includes("google") && (
+                <Badge variant="success">Connected with Google</Badge>
+              )}
+              {user.hasPassword !== false && <Badge variant="neutral">Email &amp; Password</Badge>}
+            </dd>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
             <dt className="text-ink-subtle">{t("common.language")}</dt>
             <dd>
               <LanguageToggle />
@@ -274,9 +283,13 @@ export default function ProfilePage() {
             <KeyRound className="h-4 w-4 text-teal-700" aria-hidden="true" />
             <span>Password &amp; Security</span>
           </div>
-          <Button variant="outline" size="sm" onClick={() => setShowPasswordSection(true)}>
-            Change Password
-          </Button>
+          {user.hasPassword === false ? (
+            <span className="text-xs text-ink-subtle">Managed by Google Sign-In</span>
+          ) : (
+            <Button variant="outline" size="sm" onClick={() => setShowPasswordSection(true)}>
+              Change Password
+            </Button>
+          )}
         </div>
       </Card>
 

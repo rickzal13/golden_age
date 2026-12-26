@@ -13,6 +13,8 @@ export interface User {
   countryCode: string;
   timezone: string;
   subscriptionTier: SubscriptionTier;
+  hasPassword?: boolean;
+  connectedProviders?: string[];
   createdAt: string;
 }
 

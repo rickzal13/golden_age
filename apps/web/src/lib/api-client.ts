@@ -26,10 +26,16 @@ export const apiClient = ky.create({
             credentials: "include",
           });
           if (refreshResponse.ok) {
-            const data = (await refreshResponse.json()) as { accessToken: string };
-            localStorage.setItem("accessToken", data.accessToken);
-            request.headers.set("Authorization", `Bearer ${data.accessToken}`);
-            return ky(request);
+            const payload = (await refreshResponse.json()) as {
+              accessToken?: string;
+              data?: { accessToken?: string };
+            };
+            const nextToken = payload.data?.accessToken ?? payload.accessToken;
+            if (nextToken) {
+              localStorage.setItem("accessToken", nextToken);
+              request.headers.set("Authorization", `Bearer ${nextToken}`);
+              return ky(request);
+            }
           }
         } catch {
           // Refresh failed — clear state and redirect

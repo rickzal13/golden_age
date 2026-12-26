@@ -45,6 +45,25 @@ export async function getProfileApi(): Promise<ProfileResponse> {
   return apiClient.get("api/v1/auth/me").json<ProfileResponse>();
 }
 
+export async function refreshAccessTokenApi(): Promise<string> {
+  const res = await fetch("/api/v1/auth/refresh", {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!res.ok) {
+    throw new Error("Refresh failed");
+  }
+  const payload = (await res.json()) as {
+    accessToken?: string;
+    data?: { accessToken?: string };
+  };
+  const accessToken = payload.data?.accessToken ?? payload.accessToken;
+  if (!accessToken) {
+    throw new Error("Missing access token");
+  }
+  return accessToken;
+}
+
 export async function updateProfileApi(input: Record<string, unknown>): Promise<ProfileResponse> {
   return apiClient.patch("api/v1/users/me", { json: input }).json<ProfileResponse>();
 }

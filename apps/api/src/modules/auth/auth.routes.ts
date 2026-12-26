@@ -1,10 +1,22 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { ValidationError } from "../../lib/errors";
 import { getPublicKeyPem } from "../../lib/jwt";
 import { requireAuth } from "../../middleware/auth";
 import { authLoginSchema, authRegisterSchema } from "./auth.schema";
-import { getProfile, login, logout, refresh, register } from "./auth.service";
+import { getProfile, login, loginWithGoogle, logout, refresh, register } from "./auth.service";
+import {
+  buildGoogleAuthUrl,
+  createPkcePair,
+  exchangeGoogleCode,
+  getGoogleOAuthConfig,
+  safeStateEquals,
+} from "./google-oauth";
+
+const OAUTH_STATE_COOKIE = "ga_oauth_state";
+const REFRESH_COOKIE = "refreshToken";
+const REFRESH_MAX_AGE = 30 * 24 * 60 * 60;
 
 export const authRoutes = new Hono()
   .get("/public-key", (c) => {
@@ -25,12 +37,15 @@ export const authRoutes = new Hono()
   .post("/login", zValidator("json", authLoginSchema), async (c) => {
     const input = c.req.valid("json");
     const result = await login(input);
+    const { isSecureCookie } = getGoogleOAuthConfig();
 
-    // Set refresh token in httpOnly cookie
-    c.header(
-      "Set-Cookie",
-      `refreshToken=${result.refreshToken}; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=${30 * 24 * 60 * 60}`,
-    );
+    setCookie(c, REFRESH_COOKIE, result.refreshToken, {
+      httpOnly: true,
+      secure: isSecureCookie,
+      sameSite: "Lax",
+      path: "/api/v1/auth",
+      maxAge: REFRESH_MAX_AGE,
+    });
 
     return c.json({
       data: {
@@ -40,13 +55,104 @@ export const authRoutes = new Hono()
     });
   })
 
-  .post("/refresh", async (c) => {
-    const cookie = c.req.header("Cookie") || "";
-    const match = cookie.match(/refreshToken=([^;]+)/);
-    const token = match?.[1];
+  .get("/google", (c) => {
+    const config = getGoogleOAuthConfig();
+    if (!config.clientId || !config.clientSecret) {
+      return c.redirect(`${config.appUrl}/login?error=google_not_configured`, 302);
+    }
 
-    if (!token) {
-      // Try JSON body fallback
+    const { state, codeVerifier, codeChallenge } = createPkcePair();
+    const payload = Buffer.from(JSON.stringify({ state, codeVerifier }), "utf8").toString(
+      "base64url",
+    );
+
+    setCookie(c, OAUTH_STATE_COOKIE, payload, {
+      httpOnly: true,
+      secure: config.isSecureCookie,
+      sameSite: "Lax",
+      path: "/api/v1/auth",
+      maxAge: 600,
+    });
+
+    const authUrl = buildGoogleAuthUrl({
+      clientId: config.clientId,
+      redirectUri: config.redirectUri,
+      state,
+      codeChallenge,
+    });
+
+    return c.redirect(authUrl, 302);
+  })
+
+  .get("/google/callback", async (c) => {
+    const config = getGoogleOAuthConfig();
+    const rawCookie = getCookie(c, OAUTH_STATE_COOKIE);
+
+    deleteCookie(c, OAUTH_STATE_COOKIE, {
+      path: "/api/v1/auth",
+      secure: config.isSecureCookie,
+      sameSite: "Lax",
+    });
+
+    if (c.req.query("error")) {
+      return c.redirect(`${config.appUrl}/login?error=google_cancelled`, 302);
+    }
+
+    const code = c.req.query("code");
+    const state = c.req.query("state");
+
+    if (!code || !state || !rawCookie) {
+      return c.redirect(`${config.appUrl}/login?error=google_invalid_state`, 302);
+    }
+
+    let stored: { state?: string; codeVerifier?: string } = {};
+    try {
+      stored = JSON.parse(Buffer.from(rawCookie, "base64url").toString("utf8"));
+    } catch {
+      return c.redirect(`${config.appUrl}/login?error=google_invalid_state`, 302);
+    }
+
+    if (
+      !stored.state ||
+      !stored.codeVerifier ||
+      !safeStateEquals(state, stored.state)
+    ) {
+      return c.redirect(`${config.appUrl}/login?error=google_invalid_state`, 302);
+    }
+
+    try {
+      const profile = await exchangeGoogleCode({
+        code,
+        codeVerifier: stored.codeVerifier,
+        clientId: config.clientId,
+        clientSecret: config.clientSecret,
+        redirectUri: config.redirectUri,
+      });
+
+      const result = await loginWithGoogle(profile);
+
+      setCookie(c, REFRESH_COOKIE, result.refreshToken, {
+        httpOnly: true,
+        secure: config.isSecureCookie,
+        sameSite: "Lax",
+        path: "/api/v1/auth",
+        maxAge: REFRESH_MAX_AGE,
+      });
+
+      return c.redirect(`${config.appUrl}/auth/callback`, 302);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "google_auth_failed";
+      const safeError =
+        reason === "google_email_unverified" ? "google_email_unverified" : "google_auth_failed";
+      return c.redirect(`${config.appUrl}/login?error=${safeError}`, 302);
+    }
+  })
+
+  .post("/refresh", async (c) => {
+    const cookieToken = getCookie(c, REFRESH_COOKIE);
+    const { isSecureCookie } = getGoogleOAuthConfig();
+
+    if (!cookieToken) {
       const body = await c.req.json().catch(() => ({}));
       const bodyToken = body?.refreshToken;
       if (!bodyToken) throw new ValidationError("Refresh token is required");
@@ -55,30 +161,32 @@ export const authRoutes = new Hono()
       return c.json({ data: { accessToken: result.accessToken } });
     }
 
-    const result = await refresh(token);
+    const result = await refresh(cookieToken);
 
-    c.header(
-      "Set-Cookie",
-      `refreshToken=${result.refreshToken}; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=${30 * 24 * 60 * 60}`,
-    );
+    setCookie(c, REFRESH_COOKIE, result.refreshToken, {
+      httpOnly: true,
+      secure: isSecureCookie,
+      sameSite: "Lax",
+      path: "/api/v1/auth",
+      maxAge: REFRESH_MAX_AGE,
+    });
 
     return c.json({ data: { accessToken: result.accessToken } });
   })
 
   .post("/logout", async (c) => {
-    const cookie = c.req.header("Cookie") || "";
-    const match = cookie.match(/refreshToken=([^;]+)/);
-    const token = match?.[1];
+    const token = getCookie(c, REFRESH_COOKIE);
+    const { isSecureCookie } = getGoogleOAuthConfig();
 
     if (token) {
       await logout(token);
     }
 
-    // Clear cookie
-    c.header(
-      "Set-Cookie",
-      "refreshToken=; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=0",
-    );
+    deleteCookie(c, REFRESH_COOKIE, {
+      path: "/api/v1/auth",
+      secure: isSecureCookie,
+      sameSite: "Lax",
+    });
 
     return c.json({ data: { message: "Logged out" } });
   })

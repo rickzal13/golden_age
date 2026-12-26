@@ -25,6 +25,7 @@ import MilestonesEntry from "./routes/_auth/milestones-entry";
 import NutritionEntry from "./routes/_auth/nutrition-entry";
 import ProfilePage from "./routes/_auth/profile";
 import VaccinationsEntry from "./routes/_auth/vaccinations-entry";
+import AuthCallbackPage from "./routes/_public/auth-callback";
 import ForgotPasswordPage from "./routes/_public/forgot-password";
 import HomePage from "./routes/_public/home";
 import LoginPage from "./routes/_public/login";
@@ -73,6 +74,7 @@ export function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
+            <Route path="/auth/callback" element={<AuthCallbackPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
             {/* Authenticated routes — wrapped in AppShell layout */}
