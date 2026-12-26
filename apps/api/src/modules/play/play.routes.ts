@@ -1,4 +1,7 @@
 import {
+  INTERACTIVE_STORIES,
+  MEMORY_DECK_ITEMS,
+  SOUND_GAME_ITEMS,
   aiSoundItemRequestInput,
   aiStoryRequestInput,
   createPlayLogInput,
@@ -39,6 +42,16 @@ const childLogParam = z.object({
 });
 
 export const playRoutes = new Hono()
+  // ── Static curated catalogs (single source of truth for web & mobile) ──
+  .get("/play/catalog", requireAuth, (c) => {
+    return c.json({
+      data: {
+        soundItems: SOUND_GAME_ITEMS,
+        memoryItems: MEMORY_DECK_ITEMS,
+        stories: INTERACTIVE_STORIES,
+      },
+    });
+  })
   // ── Family custom content bank (user-scoped, shared across all children) ──
   .get("/play/bank", requireAuth, async (c) => {
     return c.json({ data: await getFamilyPlayBank(c.get("user").sub) });

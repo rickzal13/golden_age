@@ -1,4 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+const GOOGLE_JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 
 export interface GoogleProfile {
   providerAccountId: string;
@@ -143,5 +146,54 @@ export async function exchangeGoogleCode(params: {
     emailVerified: true,
     fullName: info.name?.trim() || fallbackName,
     avatarUrl: info.picture || null,
+  };
+}
+
+export function getAllowedGoogleClientIds(env: NodeJS.ProcessEnv = process.env): string[] {
+  const ids = new Set<string>();
+  const webId = env.GOOGLE_CLIENT_ID?.trim();
+  if (webId) ids.add(webId);
+  const mobileIds = env.GOOGLE_MOBILE_CLIENT_IDS?.split(",") ?? [];
+  for (const id of mobileIds) {
+    const clean = id.trim();
+    if (clean) ids.add(clean);
+  }
+  return [...ids];
+}
+
+export async function verifyGoogleIdToken(
+  idToken: string,
+  allowedClientIds: string[],
+  jwks: Parameters<typeof jwtVerify>[1] = GOOGLE_JWKS,
+): Promise<GoogleProfile> {
+  if (!allowedClientIds.length) {
+    throw new Error("google_not_configured");
+  }
+
+  const { payload } = await jwtVerify(idToken, jwks, {
+    issuer: ["https://accounts.google.com", "accounts.google.com"],
+    audience: allowedClientIds,
+  });
+
+  const sub = typeof payload.sub === "string" ? payload.sub : "";
+  const email = typeof payload.email === "string" ? payload.email : "";
+  if (!sub || !email) {
+    throw new Error("google_profile_incomplete");
+  }
+
+  if (payload.email_verified !== true) {
+    throw new Error("google_email_unverified");
+  }
+
+  const name = typeof payload.name === "string" ? payload.name.trim() : "";
+  const picture = typeof payload.picture === "string" ? payload.picture : null;
+  const fallbackName = email.split("@")[0] || "Parent";
+
+  return {
+    providerAccountId: sub,
+    email: email.trim().toLowerCase(),
+    emailVerified: true,
+    fullName: name || fallbackName,
+    avatarUrl: picture,
   };
 }

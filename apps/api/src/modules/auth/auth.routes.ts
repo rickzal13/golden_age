@@ -1,18 +1,25 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { ValidationError } from "../../lib/errors";
+import { AppError, UnauthorizedError, ValidationError } from "../../lib/errors";
 import { getPublicKeyPem } from "../../lib/jwt";
 import { requireAuth } from "../../middleware/auth";
-import { authLoginSchema, authRegisterSchema } from "./auth.schema";
+import { authLoginSchema, authRegisterSchema, googleMobileSchema } from "./auth.schema";
 import { getProfile, login, loginWithGoogle, logout, refresh, register } from "./auth.service";
 import {
+  type GoogleProfile,
   buildGoogleAuthUrl,
   createPkcePair,
   exchangeGoogleCode,
+  getAllowedGoogleClientIds,
   getGoogleOAuthConfig,
   safeStateEquals,
+  verifyGoogleIdToken,
 } from "./google-oauth";
+
+function isMobileClient(req: { header: (name: string) => string | undefined }): boolean {
+  return req.header("x-client-type")?.toLowerCase() === "mobile";
+}
 
 const OAUTH_STATE_COOKIE = "ga_oauth_state";
 const REFRESH_COOKIE = "refreshToken";
@@ -48,6 +55,18 @@ export const authRoutes = new Hono()
   .post("/login", zValidator("json", authLoginSchema), async (c) => {
     const input = c.req.valid("json");
     const result = await login(input);
+    const mobile = isMobileClient(c.req);
+
+    if (mobile) {
+      return c.json({
+        data: {
+          accessToken: result.accessToken,
+          refreshToken: result.refreshToken,
+          user: result.user,
+        },
+      });
+    }
+
     const { isSecureCookie } = getGoogleOAuthConfig(process.env, getRequestOrigin(c.req));
 
     setCookie(c, REFRESH_COOKIE, result.refreshToken, {
@@ -61,6 +80,34 @@ export const authRoutes = new Hono()
     return c.json({
       data: {
         accessToken: result.accessToken,
+        user: result.user,
+      },
+    });
+  })
+
+  .post("/google/mobile", zValidator("json", googleMobileSchema), async (c) => {
+    const { idToken } = c.req.valid("json");
+    const allowedIds = getAllowedGoogleClientIds(process.env);
+    if (!allowedIds.length) {
+      throw new AppError("Google Sign-In is not configured on the server", 503, "GOOGLE_NOT_CONFIGURED");
+    }
+
+    let profile: GoogleProfile;
+    try {
+      profile = await verifyGoogleIdToken(idToken, allowedIds);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "google_auth_failed";
+      if (reason === "google_email_unverified") {
+        throw new UnauthorizedError("Google email is not verified");
+      }
+      throw new UnauthorizedError("Invalid Google ID token");
+    }
+
+    const result = await loginWithGoogle(profile);
+    return c.json({
+      data: {
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
         user: result.user,
       },
     });
@@ -161,15 +208,22 @@ export const authRoutes = new Hono()
 
   .post("/refresh", async (c) => {
     const cookieToken = getCookie(c, REFRESH_COOKIE);
+    const mobile = isMobileClient(c.req);
     const { isSecureCookie } = getGoogleOAuthConfig(process.env, getRequestOrigin(c.req));
 
-    if (!cookieToken) {
+    if (!cookieToken || mobile) {
       const body = await c.req.json().catch(() => ({}));
-      const bodyToken = body?.refreshToken;
+      const bodyToken =
+        typeof body?.refreshToken === "string" && body.refreshToken ? body.refreshToken : cookieToken;
       if (!bodyToken) throw new ValidationError("Refresh token is required");
 
       const result = await refresh(bodyToken);
-      return c.json({ data: { accessToken: result.accessToken } });
+      return c.json({
+        data: {
+          accessToken: result.accessToken,
+          refreshToken: result.refreshToken,
+        },
+      });
     }
 
     const result = await refresh(cookieToken);
@@ -186,7 +240,10 @@ export const authRoutes = new Hono()
   })
 
   .post("/logout", async (c) => {
-    const token = getCookie(c, REFRESH_COOKIE);
+    const cookieToken = getCookie(c, REFRESH_COOKIE);
+    const body = await c.req.json().catch(() => ({}));
+    const token =
+      cookieToken || (typeof body?.refreshToken === "string" ? body.refreshToken : undefined);
     const { isSecureCookie } = getGoogleOAuthConfig(process.env, getRequestOrigin(c.req));
 
     if (token) {
