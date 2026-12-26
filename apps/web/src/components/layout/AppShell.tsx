@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
   Baby,
   Blocks,
@@ -5,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  ShieldCheck,
   Sparkles,
   Sprout,
   Stethoscope,
@@ -16,6 +18,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
+import { getMyAiAccessApi } from "../../features/ai-access/api";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { ChildSelector } from "../ui/ChildSelector";
 import { LanguageToggle } from "../ui/LanguageToggle";
@@ -34,9 +37,12 @@ const navItems = [
   { key: "profile", path: "/profile", icon: UserCircle },
 ] as const;
 
+const adminNavItem = { key: "adminAi", path: "/admin/ai-access", icon: ShieldCheck } as const;
+
 const mobilePrimaryKeys = new Set<string>(["dashboard", "children", "milestones", "vaccinations"]);
 
 function resolveActivePath(pathname: string): string {
+  if (pathname.startsWith("/admin")) return "/admin/ai-access";
   if (pathname.includes("/vaccinations")) return "/vaccinations";
   if (pathname.includes("/medical")) return "/medical";
   if (pathname.includes("/nutrition")) return "/nutrition";
@@ -64,12 +70,21 @@ function ShellContent({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
 
+  const aiAccessQuery = useQuery({
+    queryKey: ["ai-access-me"],
+    queryFn: getMyAiAccessApi,
+    enabled: !!user,
+    retry: false,
+  });
+  const isSuperAdmin = aiAccessQuery.data?.data?.isSuperAdmin === true;
+  const visibleNavItems = isSuperAdmin ? [...navItems, adminNavItem] : [...navItems];
+
   useEffect(() => {
     if (pathname) dialog.current?.close();
   }, [pathname]);
 
   const active = resolveActivePath(pathname);
-  const activeItem = navItems.find((i) => i.path === active);
+  const activeItem = visibleNavItems.find((i) => i.path === active);
   const isSecondaryActive =
     activeItem !== undefined && !mobilePrimaryKeys.has(activeItem.key);
   const mobilePrimaryItems = navItems.filter((i) => mobilePrimaryKeys.has(i.key));
@@ -112,7 +127,7 @@ function ShellContent({ children }: { children: ReactNode }) {
       </Link>
 
       <nav aria-label={t("nav.mainNavigation")} className="flex-1 space-y-1">
-        {navItems.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = active === item.path;
           return (

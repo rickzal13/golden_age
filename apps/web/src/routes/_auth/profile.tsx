@@ -1,8 +1,15 @@
-import type { NotificationSettings } from "@golden-age/shared";
-import { Bell, Copy, Eye, EyeOff, KeyRound, LogOut, Pencil, Send } from "lucide-react";
+import {
+  AI_FEATURE_LABELS,
+  AI_STATUS_LABELS,
+  type AiFeature,
+  type MyAiAccessResponse,
+  type NotificationSettings,
+  aiFeatures,
+} from "@golden-age/shared";
+import { Bell, Copy, Eye, EyeOff, KeyRound, LogOut, Pencil, Send, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -10,6 +17,8 @@ import { Input } from "../../components/ui/Input";
 import { LanguageToggle } from "../../components/ui/LanguageToggle";
 import { Modal } from "../../components/ui/Modal";
 import { useToast } from "../../components/ui/Toast";
+import { getMyAiAccessApi, requestAiAccessApi } from "../../features/ai-access/api";
+import { statusBadgeVariant } from "../../features/ai-access/components/AiAccessGate";
 import { changePasswordApi, updateProfileApi } from "../../features/auth/api";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useAuthStore } from "../../features/auth/store";
@@ -22,7 +31,8 @@ import {
 } from "../../features/notifications/api";
 
 export default function ProfilePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isId = i18n.language === "id";
   const { user } = useAuth();
   const { setAuth, accessToken } = useAuthStore();
   const { showToast } = useToast();
@@ -50,6 +60,13 @@ export default function ProfilePage() {
   const [notificationError, setNotificationError] = useState("");
   const [copied, setCopied] = useState(false);
 
+  const [aiAccess, setAiAccess] = useState<MyAiAccessResponse | null>(null);
+  const [aiNote, setAiNote] = useState<Record<AiFeature, string>>({
+    play_ai: "",
+    telegram_ai: "",
+  });
+  const [requestingAi, setRequestingAi] = useState<AiFeature | null>(null);
+
   useEffect(() => {
     getChildrenApi()
       .then((res) => setChildrenCount(res.data.length))
@@ -57,7 +74,35 @@ export default function ProfilePage() {
     getNotificationSettingsApi()
       .then(setSettings)
       .catch(() => {});
+    getMyAiAccessApi()
+      .then((res) => setAiAccess(res.data))
+      .catch(() => {});
   }, []);
+
+  const handleRequestAi = async (feature: AiFeature) => {
+    setRequestingAi(feature);
+    try {
+      const res = await requestAiAccessApi({
+        feature,
+        requestNote: aiNote[feature].trim() || undefined,
+      });
+      setAiAccess(res.data);
+      setAiNote((prev) => ({ ...prev, [feature]: "" }));
+      showToast(
+        isId
+          ? "Permintaan akses AI dikirim ke Super Admin."
+          : "AI access request sent to Super Admin.",
+        "success",
+      );
+    } catch {
+      showToast(
+        isId ? "Gagal mengirim permintaan akses AI." : "Failed to send AI access request.",
+        "error",
+      );
+    } finally {
+      setRequestingAi(null);
+    }
+  };
 
   const handleTogglePref = async (key: "vaccineReminders" | "followUpReminders") => {
     if (!settings) return;
@@ -402,6 +447,95 @@ export default function ProfilePage() {
               />
             </button>
           </div>
+        </div>
+      </Card>
+
+      {/* AI Feature Access (Super Admin Approval) */}
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-teal-700" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-ink">
+              {isId ? "Akses Fitur AI" : "AI Feature Access"}
+            </h2>
+          </div>
+          {aiAccess?.isSuperAdmin && (
+            <Link
+              to="/admin/ai-access"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              {isId ? "Buka Panel Admin AI" : "Open Admin AI Panel"}
+            </Link>
+          )}
+        </div>
+
+        <p className="text-xs text-ink-muted">
+          {isId
+            ? "Fitur berbasis AI memerlukan persetujuan Super Admin. Semua fitur pencatatan, bermain offline, dan perintah slash Telegram (/status, /weight, /play) tetap aktif."
+            : "AI-powered features require Super Admin approval. Core tracking, offline play cards, and Telegram slash commands (/status, /weight, /play) stay active."}
+        </p>
+
+        <div className="space-y-3">
+          {aiFeatures.map((feature) => {
+            const state = aiAccess?.features[feature];
+            const status = state?.status ?? "none";
+            const label = AI_FEATURE_LABELS[feature];
+
+            return (
+              <div
+                key={feature}
+                className="space-y-2.5 rounded-xl bg-surface-warm p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-ink">
+                      {isId ? label.id : label.en}
+                    </p>
+                    <p className="text-xs text-ink-subtle">
+                      {isId ? label.descId : label.descEn}
+                    </p>
+                  </div>
+                  <Badge variant={statusBadgeVariant(status)}>
+                    {isId ? AI_STATUS_LABELS[status].id : AI_STATUS_LABELS[status].en}
+                  </Badge>
+                </div>
+
+                {state?.adminNote && (
+                  <p className="text-xs font-medium text-teal-800">
+                    {isId ? "Catatan admin: " : "Admin note: "}
+                    {state.adminNote}
+                  </p>
+                )}
+
+                {!aiAccess?.isSuperAdmin && status !== "approved" && status !== "pending" && (
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      value={aiNote[feature]}
+                      onChange={(e) =>
+                        setAiNote((prev) => ({ ...prev, [feature]: e.target.value }))
+                      }
+                      placeholder={
+                        isId
+                          ? "Catatan untuk admin (opsional)"
+                          : "Optional note for admin"
+                      }
+                      className="flex-1 rounded-xl border border-line bg-surface px-3 py-1.5 text-xs text-ink"
+                    />
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={requestingAi === feature}
+                      onClick={() => handleRequestAi(feature)}
+                    >
+                      {isId ? "Minta Akses" : "Request Access"}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </Card>
 

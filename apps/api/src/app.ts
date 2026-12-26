@@ -3,6 +3,7 @@ import type { Env } from "./env";
 import { cors } from "./middleware/cors";
 import { logger } from "./middleware/logger";
 import { requestId } from "./middleware/request-id";
+import { aiAccessRoutes } from "./modules/ai-access/ai-access.routes";
 import { authRoutes } from "./modules/auth/auth.routes";
 import { childrenRoutes } from "./modules/children/children.routes";
 import { cronRoutes } from "./modules/cron/cron.routes";
@@ -73,6 +74,7 @@ export function createApp(env: Env) {
   app.route("/api/v1", nutritionRoutes);
   app.route("/api/v1", medicalRoutes);
   app.route("/api/v1", playRoutes);
+  app.route("/api/v1", aiAccessRoutes);
   app.route("/api/v1/notifications", notificationsRoutes);
   app.route("/api/v1/telegram", telegramRoutes);
   app.route("/api/v1/cron", cronRoutes);

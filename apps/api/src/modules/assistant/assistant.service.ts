@@ -6,8 +6,9 @@ import {
 } from "@golden-age/shared";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb } from "../../lib/db";
-import { children, growthRecords, telegramBindings } from "../../lib/db/schema";
+import { children, growthRecords, telegramBindings, users } from "../../lib/db/schema";
 import { type ChatMessage, type ToolDefinition, chatCompletion } from "../../lib/llm";
+import { getUserFeatureAccess } from "../ai-access/ai-access.service";
 import type { CreateGrowthInput } from "../growth/growth.schema";
 import { createGrowthRecord } from "../growth/growth.service";
 import { createMedicalRecord, getMedicalHistoryOverview } from "../medical/medical.service";
@@ -756,6 +757,23 @@ export async function handleIncomingMessage(chatId: string, text: string): Promi
   const trimmed = text.trim();
   if (trimmed.startsWith("/")) {
     return handleCommand(userId, chatId, trimmed);
+  }
+
+  const [userRow] = await getDb()
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  if (!userRow) {
+    return "Account not found. Please reconnect your Telegram account in the web app.";
+  }
+
+  const access = await getUserFeatureAccess(userId, userRow.email, "telegram_ai");
+  if (!access.allowed) {
+    return access.status === "pending"
+      ? "Fitur Asisten AI Telegram Anda sedang menunggu persetujuan Super Admin. Sementara itu, perintah seperti /status, /weight, /height, /vaccine, /milestone, dan /play tetap bisa digunakan."
+      : "Fitur Asisten AI Telegram memerlukan persetujuan Super Admin. Silakan ajukan akses di aplikasi web menu Profile → Akses Fitur AI. Perintah slash seperti /status, /weight, /height, /vaccine, /milestone, dan /play tetap aktif.";
   }
 
   return answerQuestion(userId, trimmed);

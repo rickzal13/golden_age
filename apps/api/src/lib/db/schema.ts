@@ -459,3 +459,29 @@ export const customStories = pgTable("custom_stories", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ── AI Feature Access Approval (Super Admin Gate) ──
+
+export const userAiAccess = pgTable(
+  "user_ai_access",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    feature: varchar("feature", { length: 32 }).notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("none"),
+    requestNote: text("request_note"),
+    adminNote: text("admin_note"),
+    requestedAt: timestamp("requested_at", { withTimezone: true }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userFeatureUnique: uniqueIndex("user_ai_access_user_feature_uidx").on(
+      table.userId,
+      table.feature,
+    ),
+  }),
+);

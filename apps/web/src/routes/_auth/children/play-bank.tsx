@@ -30,6 +30,7 @@ import { EmptyState } from "../../../components/ui/EmptyState";
 import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
 import { CardSkeleton } from "../../../components/ui/Skeleton";
+import { AiAccessGate } from "../../../features/ai-access/components/AiAccessGate";
 import {
   createCustomSoundItemApi,
   createCustomStoryApi,
@@ -419,30 +420,32 @@ export default function PlayBankPage() {
           busy={saveSoundMutation.isPending || aiSoundMutation.isPending}
           onClose={() => setSoundModalOpen(false)}
         >
-          <div className="space-y-2 rounded-2xl border border-teal-200/70 bg-teal-50/40 p-3">
-            <p className="text-xs font-semibold text-teal-800">
-              {isId ? "Bantu Isi dengan AI" : "Quick AI Draft"}
-            </p>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={aiSoundName}
-                onChange={(e) => setAiSoundName(e.target.value)}
-                placeholder={isId ? "Contoh: Gajah, Gitar, Kapal" : "e.g. Elephant, Guitar, Boat"}
-                className="flex-1 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink"
-              />
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!aiSoundName.trim()}
-                loading={aiSoundMutation.isPending}
-                onClick={() => aiSoundMutation.mutate()}
-              >
-                <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
-                AI
-              </Button>
+          <AiAccessGate feature="play_ai" compact>
+            <div className="space-y-2 rounded-2xl border border-teal-200/70 bg-teal-50/40 p-3">
+              <p className="text-xs font-semibold text-teal-800">
+                {isId ? "Bantu Isi dengan AI" : "Quick AI Draft"}
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={aiSoundName}
+                  onChange={(e) => setAiSoundName(e.target.value)}
+                  placeholder={isId ? "Contoh: Gajah, Gitar, Kapal" : "e.g. Elephant, Guitar, Boat"}
+                  className="flex-1 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink"
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!aiSoundName.trim()}
+                  loading={aiSoundMutation.isPending}
+                  onClick={() => aiSoundMutation.mutate()}
+                >
+                  <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  AI
+                </Button>
+              </div>
             </div>
-          </div>
+          </AiAccessGate>
 
           <form
             className="space-y-3"
@@ -580,46 +583,48 @@ export default function PlayBankPage() {
           busy={saveStoryMutation.isPending || aiStoryMutation.isPending}
           onClose={() => setStoryModalOpen(false)}
         >
-          <div className="space-y-2 rounded-2xl border border-teal-200/70 bg-teal-50/40 p-3">
-            <p className="text-xs font-semibold text-teal-800">
-              {isId ? "Generator Cerita 5 Halaman (AI)" : "5-Page AI Story Draft"}
-            </p>
-            <input
-              type="text"
-              value={aiTheme}
-              onChange={(e) => setAiTheme(e.target.value)}
-              placeholder={isId ? "Tema cerita (mis. belajar sikat gigi)" : "Theme (e.g. brushing teeth happily)"}
-              className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink"
-            />
-            <div className="grid grid-cols-2 gap-2">
+          <AiAccessGate feature="play_ai" compact>
+            <div className="space-y-2 rounded-2xl border border-teal-200/70 bg-teal-50/40 p-3">
+              <p className="text-xs font-semibold text-teal-800">
+                {isId ? "Generator Cerita 5 Halaman (AI)" : "5-Page AI Story Draft"}
+              </p>
               <input
                 type="text"
-                value={aiChildName}
-                onChange={(e) => setAiChildName(e.target.value)}
-                placeholder={isId ? "Nama tokoh (opsional)" : "Character name (optional)"}
-                className="rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink"
+                value={aiTheme}
+                onChange={(e) => setAiTheme(e.target.value)}
+                placeholder={isId ? "Tema cerita (mis. belajar sikat gigi)" : "Theme (e.g. brushing teeth happily)"}
+                className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink"
               />
-              <input
-                type="text"
-                value={aiMoral}
-                onChange={(e) => setAiMoral(e.target.value)}
-                placeholder={isId ? "Pesan baik (opsional)" : "Gentle message (optional)"}
-                className="rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink"
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={aiChildName}
+                  onChange={(e) => setAiChildName(e.target.value)}
+                  placeholder={isId ? "Nama tokoh (opsional)" : "Character name (optional)"}
+                  className="rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink"
+                />
+                <input
+                  type="text"
+                  value={aiMoral}
+                  onChange={(e) => setAiMoral(e.target.value)}
+                  placeholder={isId ? "Pesan baik (opsional)" : "Gentle message (optional)"}
+                  className="rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink"
+                />
+              </div>
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!aiTheme.trim()}
+                  loading={aiStoryMutation.isPending}
+                  onClick={() => aiStoryMutation.mutate()}
+                >
+                  <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isId ? "Buat Draft Cerita" : "Generate Draft"}
+                </Button>
+              </div>
             </div>
-            <div className="flex justify-end">
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!aiTheme.trim()}
-                loading={aiStoryMutation.isPending}
-                onClick={() => aiStoryMutation.mutate()}
-              >
-                <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
-                {isId ? "Buat Draft Cerita" : "Generate Draft"}
-              </Button>
-            </div>
-          </div>
+          </AiAccessGate>
 
           <form
             className="space-y-3"

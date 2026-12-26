@@ -10,6 +10,7 @@ import {
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { requireAiAccess } from "../../middleware/ai-access";
 import { requireAuth } from "../../middleware/auth";
 import {
   createCustomSoundItem,
@@ -106,10 +107,11 @@ export const playRoutes = new Hono()
       return c.json({ data: { deleted: true } });
     },
   )
-  // ── AI Generators (preview & edit before saving) ──
+  // ── AI Generators (preview & edit before saving, super admin gated) ──
   .post(
     "/play/ai/sound-item",
     requireAuth,
+    requireAiAccess("play_ai"),
     zValidator("json", aiSoundItemRequestInput),
     async (c) => {
       return c.json({ data: await generateAiSoundItem(c.req.valid("json")) });
@@ -118,6 +120,7 @@ export const playRoutes = new Hono()
   .post(
     "/play/ai/story",
     requireAuth,
+    requireAiAccess("play_ai"),
     zValidator("json", aiStoryRequestInput),
     async (c) => {
       return c.json({ data: await generateAiStory(c.req.valid("json")) });
@@ -178,6 +181,7 @@ export const playRoutes = new Hono()
   .post(
     "/children/:childId/play/generate",
     requireAuth,
+    requireAiAccess("play_ai"),
     zValidator("param", childParam),
     zValidator("json", generateAiPlayInput),
     async (c) => {

@@ -6,6 +6,7 @@ const envSchema = z.object({
   JWT_PUBLIC_KEY: z.string(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  SUPER_ADMIN_EMAILS: z.string().optional(),
   APP_URL: z.string().url().default("http://localhost:5173"),
   API_URL: z.string().url().default("http://localhost:3000"),
   PORT: z.coerce.number().default(3000),

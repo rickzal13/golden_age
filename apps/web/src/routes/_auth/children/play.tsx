@@ -42,6 +42,7 @@ import { EmptyState } from "../../../components/ui/EmptyState";
 import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
 import { CardSkeleton, Skeleton } from "../../../components/ui/Skeleton";
+import { AiAccessGate } from "../../../features/ai-access/components/AiAccessGate";
 import {
   createPlayLogApi,
   deletePlayLogApi,
@@ -783,38 +784,40 @@ export default function PlayPage() {
           busy={aiMutation.isPending}
           onClose={() => setShowAiModal(false)}
         >
-          <form
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const materials = materialsInput
-                .split(",")
-                .map((m) => m.trim())
-                .filter(Boolean);
-              if (!materials.length) return;
-              aiMutation.mutate(materials);
-            }}
-          >
-            <Input
-              id="ai-materials"
-              label={isId ? "Barang di rumah" : "Household items"}
-              placeholder={isId ? "Contoh: kardus, bola, sendok kayu" : "e.g. cardboard box, ball, wooden spoon"}
-              required
-              value={materialsInput}
-              onChange={(e) => setMaterialsInput(e.target.value)}
-            />
-            {aiError && (
-              <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                {aiError}
-              </p>
-            )}
-            <div className="flex justify-end gap-2">
-              <Button type="submit" loading={aiMutation.isPending}>
-                <Wand2 className="h-4 w-4" aria-hidden="true" />
-                {isId ? "Buat Ide Main" : "Generate Idea"}
-              </Button>
-            </div>
-          </form>
+          <AiAccessGate feature="play_ai">
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const materials = materialsInput
+                  .split(",")
+                  .map((m) => m.trim())
+                  .filter(Boolean);
+                if (!materials.length) return;
+                aiMutation.mutate(materials);
+              }}
+            >
+              <Input
+                id="ai-materials"
+                label={isId ? "Barang di rumah" : "Household items"}
+                placeholder={isId ? "Contoh: kardus, bola, sendok kayu" : "e.g. cardboard box, ball, wooden spoon"}
+                required
+                value={materialsInput}
+                onChange={(e) => setMaterialsInput(e.target.value)}
+              />
+              {aiError && (
+                <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  {aiError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <Button type="submit" loading={aiMutation.isPending}>
+                  <Wand2 className="h-4 w-4" aria-hidden="true" />
+                  {isId ? "Buat Ide Main" : "Generate Idea"}
+                </Button>
+              </div>
+            </form>
+          </AiAccessGate>
 
           {aiResult && (
             <div className="space-y-3 rounded-2xl border border-teal-200 bg-teal-50/40 p-4 text-sm">

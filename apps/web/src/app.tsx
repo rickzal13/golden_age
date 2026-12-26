@@ -36,6 +36,7 @@ const PlayPage = lazy(() => import("./routes/_auth/children/play"));
 const PlayBankPage = lazy(() => import("./routes/_auth/children/play-bank"));
 const PlayGamesPage = lazy(() => import("./routes/_auth/children/play-games"));
 const PlayStoriesPage = lazy(() => import("./routes/_auth/children/play-stories"));
+const AdminAiAccessPage = lazy(() => import("./routes/_auth/admin/ai-access"));
 
 function AuthInitializer({ children }: { children: React.ReactNode }) {
   const { setAuth, clearAuth, setLoading, isAuthenticated, user } = useAuthStore();
@@ -99,6 +100,7 @@ export function App() {
               <Route path="/medical" element={<MedicalEntry />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/admin/ai-access" element={<AdminAiAccessPage />} />
               <Route path="/children" element={<ChildrenListPage />} />
               <Route path="/children/new" element={<AddChildPage />} />
               <Route path="/children/:childId/vaccinations" element={<VaccinationsPage />} />
