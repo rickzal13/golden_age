@@ -17,9 +17,22 @@ export interface GoogleOAuthConfig {
   isSecureCookie: boolean;
 }
 
-export function getGoogleOAuthConfig(env: NodeJS.ProcessEnv = process.env): GoogleOAuthConfig {
-  const appUrl = (env.APP_URL || "http://localhost:5173").replace(/\/+$/, "");
-  const apiUrl = (env.API_URL || "http://localhost:3000").replace(/\/+$/, "");
+export function getGoogleOAuthConfig(
+  env: NodeJS.ProcessEnv = process.env,
+  fallbackOrigin?: string,
+): GoogleOAuthConfig {
+  const cleanFallback = fallbackOrigin?.replace(/\/+$/, "");
+  const isVercel = Boolean(env.VERCEL);
+  const appUrl = (
+    env.APP_URL?.trim() ||
+    (isVercel ? cleanFallback : undefined) ||
+    "http://localhost:5173"
+  ).replace(/\/+$/, "");
+  const apiUrl = (
+    env.API_URL?.trim() ||
+    (isVercel ? cleanFallback : undefined) ||
+    "http://localhost:3000"
+  ).replace(/\/+$/, "");
   return {
     clientId: env.GOOGLE_CLIENT_ID?.trim() || "",
     clientSecret: env.GOOGLE_CLIENT_SECRET?.trim() || "",

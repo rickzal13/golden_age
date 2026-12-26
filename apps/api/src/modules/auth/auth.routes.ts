@@ -18,6 +18,17 @@ const OAUTH_STATE_COOKIE = "ga_oauth_state";
 const REFRESH_COOKIE = "refreshToken";
 const REFRESH_MAX_AGE = 30 * 24 * 60 * 60;
 
+function getRequestOrigin(req: { header: (name: string) => string | undefined; url: string }) {
+  const proto = req.header("x-forwarded-proto");
+  const host = req.header("x-forwarded-host") || req.header("host");
+  if (proto && host) return `${proto}://${host}`;
+  try {
+    return new URL(req.url).origin;
+  } catch {
+    return undefined;
+  }
+}
+
 export const authRoutes = new Hono()
   .get("/public-key", (c) => {
     const pem = getPublicKeyPem();
@@ -37,7 +48,7 @@ export const authRoutes = new Hono()
   .post("/login", zValidator("json", authLoginSchema), async (c) => {
     const input = c.req.valid("json");
     const result = await login(input);
-    const { isSecureCookie } = getGoogleOAuthConfig();
+    const { isSecureCookie } = getGoogleOAuthConfig(process.env, getRequestOrigin(c.req));
 
     setCookie(c, REFRESH_COOKIE, result.refreshToken, {
       httpOnly: true,
@@ -56,7 +67,7 @@ export const authRoutes = new Hono()
   })
 
   .get("/google", (c) => {
-    const config = getGoogleOAuthConfig();
+    const config = getGoogleOAuthConfig(process.env, getRequestOrigin(c.req));
     if (!config.clientId || !config.clientSecret) {
       return c.redirect(`${config.appUrl}/login?error=google_not_configured`, 302);
     }
@@ -85,7 +96,7 @@ export const authRoutes = new Hono()
   })
 
   .get("/google/callback", async (c) => {
-    const config = getGoogleOAuthConfig();
+    const config = getGoogleOAuthConfig(process.env, getRequestOrigin(c.req));
     const rawCookie = getCookie(c, OAUTH_STATE_COOKIE);
 
     deleteCookie(c, OAUTH_STATE_COOKIE, {
@@ -150,7 +161,7 @@ export const authRoutes = new Hono()
 
   .post("/refresh", async (c) => {
     const cookieToken = getCookie(c, REFRESH_COOKIE);
-    const { isSecureCookie } = getGoogleOAuthConfig();
+    const { isSecureCookie } = getGoogleOAuthConfig(process.env, getRequestOrigin(c.req));
 
     if (!cookieToken) {
       const body = await c.req.json().catch(() => ({}));
@@ -176,7 +187,7 @@ export const authRoutes = new Hono()
 
   .post("/logout", async (c) => {
     const token = getCookie(c, REFRESH_COOKIE);
-    const { isSecureCookie } = getGoogleOAuthConfig();
+    const { isSecureCookie } = getGoogleOAuthConfig(process.env, getRequestOrigin(c.req));
 
     if (token) {
       await logout(token);

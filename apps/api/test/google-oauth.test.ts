@@ -52,6 +52,17 @@ describe("google-oauth helpers", () => {
     });
     expect(prodCfg.isSecureCookie).toBe(true);
     expect(prodCfg.redirectUri).toBe("https://goldenage.vercel.app/api/v1/auth/google/callback");
+
+    const vercelFallback = getGoogleOAuthConfig(
+      { VERCEL: "1", GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "secret" },
+      "https://my-preview.vercel.app/",
+    );
+    expect(vercelFallback.appUrl).toBe("https://my-preview.vercel.app");
+    expect(vercelFallback.apiUrl).toBe("https://my-preview.vercel.app");
+    expect(vercelFallback.redirectUri).toBe(
+      "https://my-preview.vercel.app/api/v1/auth/google/callback",
+    );
+    expect(vercelFallback.isSecureCookie).toBe(true);
   });
 
   it("exchanges authorization code for verified Google profile", async () => {

@@ -54,7 +54,15 @@ export default async function handler(req: any, res: any) {
     const response = await app.fetch(request);
 
     res.statusCode = response.status;
-    response.headers.forEach((value, key) => res.setHeader(key, value));
+    const setCookies =
+      typeof response.headers.getSetCookie === "function" ? response.headers.getSetCookie() : [];
+    response.headers.forEach((value, key) => {
+      if (key.toLowerCase() === "set-cookie") return;
+      res.setHeader(key, value);
+    });
+    if (setCookies.length > 0) {
+      res.setHeader("set-cookie", setCookies);
+    }
 
     if (response.body) {
       const reader = response.body.getReader();
