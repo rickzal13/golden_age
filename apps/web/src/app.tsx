@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Outlet, Route, Routes } from "react-router";
 import { AppShell } from "./components/layout/AppShell";
 import { AuthGuard } from "./components/layout/AuthGuard";
@@ -31,6 +31,12 @@ import HomePage from "./routes/_public/home";
 import LoginPage from "./routes/_public/login";
 import SignupPage from "./routes/_public/signup";
 
+const PlayEntry = lazy(() => import("./routes/_auth/play-entry"));
+const PlayPage = lazy(() => import("./routes/_auth/children/play"));
+const PlayBankPage = lazy(() => import("./routes/_auth/children/play-bank"));
+const PlayGamesPage = lazy(() => import("./routes/_auth/children/play-games"));
+const PlayStoriesPage = lazy(() => import("./routes/_auth/children/play-stories"));
+
 function AuthInitializer({ children }: { children: React.ReactNode }) {
   const { setAuth, clearAuth, setLoading, isAuthenticated, user } = useAuthStore();
 
@@ -57,7 +63,13 @@ function AuthLayout() {
   return (
     <AuthGuard>
       <AppShell>
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="p-8 text-center text-sm text-ink-muted">Loading…</div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </AppShell>
     </AuthGuard>
   );
@@ -81,6 +93,7 @@ export function App() {
             <Route element={<AuthLayout />}>
               <Route path="/vaccinations" element={<VaccinationsEntry />} />
               <Route path="/milestones" element={<MilestonesEntry />} />
+              <Route path="/play" element={<PlayEntry />} />
               <Route path="/kpsp" element={<KpspEntry />} />
               <Route path="/nutrition" element={<NutritionEntry />} />
               <Route path="/medical" element={<MedicalEntry />} />
@@ -90,6 +103,10 @@ export function App() {
               <Route path="/children/new" element={<AddChildPage />} />
               <Route path="/children/:childId/vaccinations" element={<VaccinationsPage />} />
               <Route path="/children/:childId/milestones" element={<MilestonesPage />} />
+              <Route path="/children/:childId/play" element={<PlayPage />} />
+              <Route path="/children/:childId/play/bank" element={<PlayBankPage />} />
+              <Route path="/children/:childId/play/games" element={<PlayGamesPage />} />
+              <Route path="/children/:childId/play/stories" element={<PlayStoriesPage />} />
               <Route path="/children/:childId/kpsp" element={<KpspPage />} />
               <Route path="/children/:childId/nutrition" element={<NutritionPage />} />
               <Route path="/children/:childId/medical" element={<MedicalPage />} />

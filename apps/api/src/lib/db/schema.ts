@@ -369,3 +369,93 @@ export const oauthAccounts = pgTable(
     ),
   }),
 );
+
+// ── Play & Learn ──
+
+export const playActivities = pgTable("play_activities", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  code: varchar("code", { length: 64 }).notNull().unique(),
+  ageRange: varchar("age_range", { length: 16 }).notNull(),
+  domain: varchar("domain", { length: 32 }).notNull(),
+  titleId: varchar("title_id", { length: 200 }).notNull(),
+  titleEn: varchar("title_en", { length: 200 }).notNull(),
+  summaryId: text("summary_id").notNull(),
+  summaryEn: text("summary_en").notNull(),
+  stepsId: jsonb("steps_id").$type<string[]>().notNull().default([]),
+  stepsEn: jsonb("steps_en").$type<string[]>().notNull().default([]),
+  materialsId: varchar("materials_id", { length: 255 }).notNull(),
+  materialsEn: varchar("materials_en", { length: 255 }).notNull(),
+  whyItMattersId: text("why_it_matters_id").notNull(),
+  whyItMattersEn: text("why_it_matters_en").notNull(),
+  durationMinutes: integer("duration_minutes").notNull().default(10),
+  milestoneCodes: jsonb("milestone_codes").$type<string[]>().notNull().default([]),
+  mode: varchar("mode", { length: 20 }).notNull().default("offline"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const playLogs = pgTable("play_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  childId: uuid("child_id")
+    .notNull()
+    .references(() => children.id, { onDelete: "cascade" }),
+  activityId: uuid("activity_id").references(() => playActivities.id, { onDelete: "set null" }),
+  customTitle: varchar("custom_title", { length: 200 }).notNull(),
+  domain: varchar("domain", { length: 32 }).notNull(),
+  reaction: varchar("reaction", { length: 20 }).notNull(),
+  notes: text("notes"),
+  durationMinutes: integer("duration_minutes").notNull().default(10),
+  playedAt: timestamp("played_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const childPlayPreferences = pgTable("child_play_preferences", {
+  childId: uuid("child_id")
+    .primaryKey()
+    .references(() => children.id, { onDelete: "cascade" }),
+  dailyTelegramPlay: boolean("daily_telegram_play").notNull().default(false),
+  screenTimeLimitMinutes: integer("screen_time_limit_minutes").notNull().default(10),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ── Custom Family Play Bank (Fase 2 & 3) ──
+
+export const customSoundItems = pgTable("custom_sound_items", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  category: varchar("category", { length: 32 }).notNull(),
+  labelId: varchar("label_id", { length: 80 }).notNull(),
+  labelEn: varchar("label_en", { length: 80 }).notNull(),
+  soundCueId: varchar("sound_cue_id", { length: 160 }).notNull(),
+  soundCueEn: varchar("sound_cue_en", { length: 160 }).notNull(),
+  funFactId: text("fun_fact_id").notNull(),
+  funFactEn: text("fun_fact_en").notNull(),
+  imageUrl: text("image_url"),
+  audioUrl: text("audio_url"),
+  iconKey: varchar("icon_key", { length: 32 }).notNull().default("music"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const customStories = pgTable("custom_stories", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  ageLabelId: varchar("age_label_id", { length: 40 }).notNull().default("2–5 Tahun"),
+  ageLabelEn: varchar("age_label_en", { length: 40 }).notNull().default("2–5 Years"),
+  domain: varchar("domain", { length: 32 }).notNull().default("language"),
+  titleId: varchar("title_id", { length: 160 }).notNull(),
+  titleEn: varchar("title_en", { length: 160 }).notNull(),
+  summaryId: text("summary_id").notNull(),
+  summaryEn: text("summary_en").notNull(),
+  pages: jsonb("pages").notNull(),
+  discussionId: text("discussion_id").notNull(),
+  discussionEn: text("discussion_en").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

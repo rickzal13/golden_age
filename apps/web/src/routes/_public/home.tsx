@@ -1,6 +1,7 @@
 import {
   Activity,
   ArrowRight,
+  BookOpen,
   Bot,
   Brain,
   Heart,
@@ -10,6 +11,8 @@ import {
   Stethoscope,
   Syringe,
   Utensils,
+  Volume2,
+  WandSparkles,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -103,6 +106,72 @@ export default function HomePage() {
             "Ask questions, log growth or vaccines, and receive timely reminders directly in Telegram — synced with the web app.",
         },
       ];
+
+  const playLearnCards = isId
+    ? [
+        {
+          icon: <Volume2 className="h-5 w-5" aria-hidden="true" />,
+          tone: "bg-teal-50 text-teal-700",
+          title: "Mini-Game Tebak Suara",
+          description:
+            "12 ilustrasi cat air hangat (hewan, alat musik, kendaraan) lengkap dengan suara audio, kartu pengenalan besar, dan fakta unik dwibahasa.",
+        },
+        {
+          icon: <BookOpen className="h-5 w-5" aria-hidden="true" />,
+          tone: "bg-amber-50 text-amber-700",
+          title: "Cerita Interaktif Pendek",
+          description:
+            "Cerita tenang 5 halaman dwibahasa (ID/EN) dengan pilihan sederhana, fitur bacakan suara, dan pemantik obrolan hangat orang tua.",
+        },
+        {
+          icon: <WandSparkles className="h-5 w-5" aria-hidden="true" />,
+          tone: "bg-rose-50 text-rose-700",
+          title: "Bank Soal Keluarga & AI",
+          description:
+            "Orang tua dapat menambah soal suara & cerita sendiri atau membuat draf otomatis dengan AI — bisa dicek dan diedit sebelum disimpan.",
+        },
+      ]
+    : [
+        {
+          icon: <Volume2 className="h-5 w-5" aria-hidden="true" />,
+          tone: "bg-teal-50 text-teal-700",
+          title: "Sound Quiz Mini-Game",
+          description:
+            "12 warm watercolor illustrations (animals, instruments, vehicles) paired with audio cues, big reveal cards, and bilingual fun facts.",
+        },
+        {
+          icon: <BookOpen className="h-5 w-5" aria-hidden="true" />,
+          tone: "bg-amber-50 text-amber-700",
+          title: "Interactive Short Stories",
+          description:
+            "Calm 5-page bilingual stories (ID/EN) with gentle choices, read-aloud audio, and parent-child discussion prompts.",
+        },
+        {
+          icon: <WandSparkles className="h-5 w-5" aria-hidden="true" />,
+          tone: "bg-rose-50 text-rose-700",
+          title: "Family Content Bank & AI",
+          description:
+            "Parents can input custom sound quizzes and stories, or draft them with AI — always preview and edit before saving.",
+        },
+      ];
+
+  const playPreviewImages = [
+    {
+      src: "/media/play/images/cat.jpg",
+      alt: isId ? "Ilustrasi cat air kucing" : "Watercolor cat illustration",
+      label: isId ? "Kucing" : "Cat",
+    },
+    {
+      src: "/media/play/images/piano.jpg",
+      alt: isId ? "Ilustrasi cat air piano mainan" : "Watercolor toy piano illustration",
+      label: "Piano",
+    },
+    {
+      src: "/media/play/images/train.jpg",
+      alt: isId ? "Ilustrasi cat air kereta api" : "Watercolor train illustration",
+      label: isId ? "Kereta" : "Train",
+    },
+  ];
 
   const telegramCommands = isId
     ? [
@@ -320,6 +389,90 @@ export default function HomePage() {
           cards={featureCards}
           columns={3}
         />
+
+        {/* Play & Learn Spotlight */}
+        <section
+          id="play-learn"
+          className="border-t border-line bg-surface-warm px-4 py-16 sm:px-6 sm:py-24"
+        >
+          <div className="mx-auto max-w-6xl">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+                  {isId ? "Baru • Play & Learn" : "New • Play & Learn"}
+                </p>
+                <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                  {isId
+                    ? "Belajar & bermain tenang untuk usia emas"
+                    : "Calm play & learning for the golden years"}
+                </h2>
+                <p className="mt-3 text-base leading-relaxed text-ink-muted">
+                  {isId
+                    ? "Dilengkapi 36 ide aktivitas bermain sesuai usia (0–60 bulan), permainan sensorik lembut, dan bank soal kustom yang bisa diisi orang tua atau dibantu AI."
+                    : "Includes 36 age-matched play ideas (0–60 months), gentle sensory mini-games, and a custom family bank parents can create manually or draft with AI."}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {playPreviewImages.map((img) => (
+                  <div
+                    key={img.src}
+                    className="overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-sm"
+                  >
+                    <img
+                      src={img.src}
+                      alt={img.alt}
+                      loading="lazy"
+                      className="h-14 w-14 rounded-xl object-cover sm:h-16 sm:w-16"
+                    />
+                    <p className="mt-1 text-center text-[11px] font-medium text-ink-muted">
+                      {img.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-10 grid gap-6 md:grid-cols-3">
+              {playLearnCards.map((card) => (
+                <div
+                  key={card.title}
+                  className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-6 shadow-sm"
+                >
+                  <div>
+                    <span
+                      className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${card.tone}`}
+                    >
+                      {card.icon}
+                    </span>
+                    <h3 className="mt-4 text-base font-bold text-ink">{card.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                      {card.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-teal-200/70 bg-surface px-5 py-4 sm:flex-row sm:items-center">
+              <p className="text-sm text-ink-muted">
+                <span className="font-semibold text-teal-800">
+                  {isId ? "Ramah anak & bebas iklan: " : "Child-safe & ad-free: "}
+                </span>
+                {isId
+                  ? "Dilengkapi pengingat bijak screen-time WHO untuk anak di bawah 2 tahun dan gerbang orang tua sebelum mengelola konten."
+                  : "Includes gentle WHO screen-time guidance for under-2s and a parent gate before managing custom content."}
+              </p>
+              <Link
+                to="/signup"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-teal-700"
+              >
+                {isId ? "Coba Gratis" : "Try Free"}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </section>
 
         {/* Golden Age on Telegram */}
         <section id="telegram" className="border-y border-line bg-surface px-4 py-16 sm:px-6 sm:py-24">

@@ -8,6 +8,7 @@ const navItems = [
   { id: "home", en: "Home", idLabel: "Beranda" },
   { id: "about", en: "About", idLabel: "Tentang" },
   { id: "features", en: "Features", idLabel: "Fitur" },
+  { id: "play-learn", en: "Play & Learn", idLabel: "Bermain" },
   { id: "telegram", en: "Telegram", idLabel: "Telegram" },
   { id: "workflow", en: "How It Works", idLabel: "Cara Kerja" },
   { id: "faq", en: "FAQ", idLabel: "FAQ" },

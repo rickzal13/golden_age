@@ -1,5 +1,6 @@
 import {
   Baby,
+  Blocks,
   ClipboardCheck,
   LayoutDashboard,
   LogOut,
@@ -25,6 +26,7 @@ const navItems = [
   { key: "dashboard", path: "/dashboard", icon: LayoutDashboard },
   { key: "children", path: "/children", icon: Baby },
   { key: "milestones", path: "/milestones", icon: Sparkles },
+  { key: "play", path: "/play", icon: Blocks },
   { key: "kpsp", path: "/kpsp", icon: ClipboardCheck },
   { key: "nutrition", path: "/nutrition", icon: Utensils },
   { key: "medical", path: "/medical", icon: Stethoscope },
@@ -39,6 +41,7 @@ function resolveActivePath(pathname: string): string {
   if (pathname.includes("/medical")) return "/medical";
   if (pathname.includes("/nutrition")) return "/nutrition";
   if (pathname.includes("/kpsp")) return "/kpsp";
+  if (pathname.includes("/play")) return "/play";
   if (pathname.includes("/milestones")) return "/milestones";
   if (pathname.startsWith("/children")) return "/children";
   return pathname;

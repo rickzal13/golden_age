@@ -12,6 +12,7 @@ import { medicalRoutes } from "./modules/medical/medical.routes";
 import { milestoneRoutes } from "./modules/milestones/milestones.routes";
 import { notificationsRoutes } from "./modules/notifications/notifications.routes";
 import { nutritionRoutes } from "./modules/nutrition/nutrition.routes";
+import { playRoutes } from "./modules/play/play.routes";
 import { telegramRoutes } from "./modules/telegram/telegram.routes";
 import { usersRoutes } from "./modules/users/users.routes";
 import { vaccinationRoutes } from "./modules/vaccinations/vaccinations.routes";
@@ -71,6 +72,7 @@ export function createApp(env: Env) {
   app.route("/api/v1", kpspRoutes);
   app.route("/api/v1", nutritionRoutes);
   app.route("/api/v1", medicalRoutes);
+  app.route("/api/v1", playRoutes);
   app.route("/api/v1/notifications", notificationsRoutes);
   app.route("/api/v1/telegram", telegramRoutes);
   app.route("/api/v1/cron", cronRoutes);

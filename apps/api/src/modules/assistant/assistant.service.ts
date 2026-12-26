@@ -13,6 +13,7 @@ import { createGrowthRecord } from "../growth/growth.service";
 import { createMedicalRecord, getMedicalHistoryOverview } from "../medical/medical.service";
 import { getMilestonesOverview, updateMilestoneRecord } from "../milestones/milestones.service";
 import { getNutritionOverview } from "../nutrition/nutrition.service";
+import { getTelegramPlaySuggestion } from "../play/play.service";
 import { listVaccinations, updateVaccination } from "../vaccinations/vaccinations.service";
 
 const SYSTEM_PROMPT = [
@@ -695,6 +696,7 @@ const HELP_TEXT = [
   "/head 45 — record head circumference (cm)",
   "/vaccine — vaccination status & mark as given",
   "/milestone — view & mark milestones achieved",
+  "/play — get a 10-minute daily play idea for your child",
   "/medical doctor Routine checkup — record medical history",
   "/help — show this message",
   "",
@@ -722,6 +724,11 @@ async function handleCommand(userId: string, chatId: string, text: string): Prom
       return vaccineCommand(userId, chatId, arg);
     case "/milestone":
       return milestoneCommand(userId, chatId, arg);
+    case "/play": {
+      const child = await getSelectedChild(userId, chatId);
+      if (!child) return "Select a child first with /child <name>.";
+      return getTelegramPlaySuggestion(child.id, userId);
+    }
     case "/medical":
       return medicalCommand(userId, chatId, arg);
     case "/help":
