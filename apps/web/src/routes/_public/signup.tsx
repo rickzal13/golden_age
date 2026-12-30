@@ -1,12 +1,25 @@
-import { AlertCircle, ArrowLeft, Sprout } from "lucide-react";
-import { useState } from "react";
+import { AlertCircle, ArrowLeft, Check, Eye, EyeOff, Sprout } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { Button } from "../../components/ui/Button";
 import { GoogleButton } from "../../components/ui/GoogleButton";
 import { Input } from "../../components/ui/Input";
 import { LanguageToggle } from "../../components/ui/LanguageToggle";
+import { TurnstileWidget } from "../../components/ui/TurnstileWidget";
 import { registerApi } from "../../features/auth/api";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const TURNSTILE_SITE_KEY =
+  (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() ?? "";
+
+interface FieldErrors {
+  fullName?: string;
+  email?: string;
+  password?: string;
+  captcha?: string;
+}
 
 export default function SignupPage() {
   const { i18n } = useTranslation();
@@ -14,17 +27,94 @@ export default function SignupPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  const passwordRules = useMemo(
+    () => [
+      {
+        key: "length",
+        label: isId ? "Minimal 8 karakter" : "At least 8 characters",
+        met: password.length >= 8,
+      },
+      {
+        key: "lower",
+        label: isId ? "Huruf kecil (a-z)" : "Lowercase letter (a-z)",
+        met: /[a-z]/.test(password),
+      },
+      {
+        key: "upper",
+        label: isId ? "Huruf besar (A-Z)" : "Uppercase letter (A-Z)",
+        met: /[A-Z]/.test(password),
+      },
+      {
+        key: "number",
+        label: isId ? "Angka (0-9)" : "Number (0-9)",
+        met: /\d/.test(password),
+      },
+    ],
+    [password, isId],
+  );
+
+  const isPasswordValid = passwordRules.every((rule) => rule.met);
+
+  const validate = (): FieldErrors => {
+    const next: FieldErrors = {};
+    const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
+
+    if (trimmedName.length < 2) {
+      next.fullName = isId
+        ? "Nama lengkap minimal 2 karakter."
+        : "Full name must be at least 2 characters.";
+    }
+
+    if (!trimmedEmail) {
+      next.email = isId ? "Email wajib diisi." : "Email is required.";
+    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      next.email = isId
+        ? "Format email tidak valid."
+        : "Please enter a valid email address.";
+    }
+
+    if (!password) {
+      next.password = isId ? "Kata sandi wajib diisi." : "Password is required.";
+    } else if (!isPasswordValid) {
+      next.password = isId
+        ? "Kata sandi belum memenuhi semua syarat di bawah."
+        : "Password does not meet all requirements below.";
+    }
+
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      next.captcha = isId
+        ? "Silakan selesaikan verifikasi keamanan Cloudflare terlebih dahulu."
+        : "Please complete the Cloudflare security check first.";
+    }
+
+    return next;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    const nextErrors = validate();
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     setLoading(true);
 
     try {
-      await registerApi({ email, password, fullName });
+      await registerApi({
+        email: email.trim().toLowerCase(),
+        password,
+        fullName: fullName.trim(),
+        captchaToken: captchaToken || undefined,
+      });
       navigate("/login?registered=true");
     } catch (err) {
       const body = (
@@ -32,13 +122,21 @@ export default function SignupPage() {
       )?.response;
       const message = body?.body?.error?.message;
 
+      if (TURNSTILE_SITE_KEY) {
+        setCaptchaToken("");
+        setCaptchaResetKey((k) => k + 1);
+      }
+
       if (body?.status === 409) {
-        setError(
-          message || (isId ? "Email sudah terdaftar." : "Email already registered."),
-        );
+        const msg = message || (isId ? "Email sudah terdaftar." : "Email already registered.");
+        setError(msg);
+        setFieldErrors((prev) => ({ ...prev, email: msg }));
       } else {
         setError(
-          message || (isId ? "Pendaftaran gagal. Silakan coba lagi." : "Registration failed. Please try again."),
+          message ||
+            (isId
+              ? "Pendaftaran gagal. Silakan coba lagi."
+              : "Registration failed. Please try again."),
         );
       }
     } finally {
@@ -97,7 +195,7 @@ export default function SignupPage() {
             <span className="h-px flex-1 bg-line" aria-hidden="true" />
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <Input
               id="fullName"
               label={isId ? "Nama Lengkap" : "Full Name"}
@@ -105,7 +203,13 @@ export default function SignupPage() {
               required
               autoComplete="name"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
+              error={fieldErrors.fullName}
+              onChange={(e) => {
+                setFullName(e.target.value);
+                if (fieldErrors.fullName) {
+                  setFieldErrors((prev) => ({ ...prev, fullName: undefined }));
+                }
+              }}
               placeholder={isId ? "Nama Anda" : "Your full name"}
             />
 
@@ -116,21 +220,109 @@ export default function SignupPage() {
               required
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              error={fieldErrors.email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) {
+                  setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                }
+              }}
               placeholder="you@example.com"
             />
 
-            <Input
-              id="password"
-              label={isId ? "Kata sandi" : "Password"}
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={isId ? "Minimal 8 karakter" : "At least 8 characters"}
-            />
+            <div className="space-y-2">
+              <div className="relative">
+                <Input
+                  id="password"
+                  label={isId ? "Kata sandi" : "Password"}
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={password}
+                  error={fieldErrors.password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) {
+                      setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                    }
+                  }}
+                  placeholder={isId ? "Minimal 8 karakter" : "At least 8 characters"}
+                  className="pr-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={
+                    showPassword
+                      ? isId
+                        ? "Sembunyikan kata sandi"
+                        : "Hide password"
+                      : isId
+                        ? "Tampilkan kata sandi"
+                        : "Show password"
+                  }
+                  className="absolute right-3 top-[38px] inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-surface-warm hover:text-ink"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+
+              <ul
+                aria-label={isId ? "Syarat kata sandi" : "Password requirements"}
+                className="grid grid-cols-2 gap-x-2 gap-y-1 pt-0.5 text-xs"
+              >
+                {passwordRules.map((rule) => (
+                  <li
+                    key={rule.key}
+                    className={`flex items-center gap-1.5 ${
+                      rule.met ? "text-emerald-700" : "text-ink-subtle"
+                    }`}
+                  >
+                    <Check
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        rule.met ? "text-emerald-600" : "text-line-strong"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>{rule.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {TURNSTILE_SITE_KEY && (
+              <div className="space-y-1.5 pt-1">
+                <TurnstileWidget
+                  siteKey={TURNSTILE_SITE_KEY}
+                  language={isId ? "id" : "en"}
+                  resetKey={captchaResetKey}
+                  onVerify={(token) => {
+                    setCaptchaToken(token);
+                    setFieldErrors((prev) => ({ ...prev, captcha: undefined }));
+                  }}
+                  onExpire={() => setCaptchaToken("")}
+                  onError={() => {
+                    setCaptchaToken("");
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      captcha: isId
+                        ? "Verifikasi keamanan gagal dimuat. Muat ulang halaman."
+                        : "Security verification failed to load. Please refresh.",
+                    }));
+                  }}
+                />
+                {fieldErrors.captcha && (
+                  <p role="alert" className="text-center text-xs font-medium text-rose-600">
+                    {fieldErrors.captcha}
+                  </p>
+                )}
+              </div>
+            )}
 
             <Button type="submit" size="lg" loading={loading} className="w-full">
               {loading

@@ -28,11 +28,17 @@ export async function registerApi(input: {
   email: string;
   password: string;
   fullName: string;
+  captchaToken?: string;
 }): Promise<RegisterResponse> {
   const credential = await encryptCredential(input.password);
   return apiClient
     .post("api/v1/auth/register", {
-      json: { email: input.email, credential, fullName: input.fullName },
+      json: {
+        email: input.email.trim().toLowerCase(),
+        credential,
+        fullName: input.fullName.trim(),
+        ...(input.captchaToken ? { captchaToken: input.captchaToken } : {}),
+      },
     })
     .json<RegisterResponse>();
 }

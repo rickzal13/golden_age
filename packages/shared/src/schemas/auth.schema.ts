@@ -1,15 +1,16 @@
 import { z } from "zod";
 
 export const registerSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.string().trim().toLowerCase().email("Invalid email address"),
   credential: z.string().min(1, "Credential is required"),
-  fullName: z.string().min(1, "Name is required").max(255),
+  fullName: z.string().trim().min(2, "Name must be at least 2 characters").max(255),
   languagePreference: z.enum(["en", "id"]).default("en"),
   countryCode: z.string().length(2).default("ID"),
+  captchaToken: z.string().min(1).optional(),
 });
 
 export const loginSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.string().trim().toLowerCase().email("Invalid email address"),
   credential: z.string().min(1, "Credential is required"),
 });
 

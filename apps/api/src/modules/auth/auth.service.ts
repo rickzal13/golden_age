@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "../../lib/db";
 import { oauthAccounts, refreshTokens, users } from "../../lib/db/schema";
 import { decryptCredential } from "../../lib/decryption";
-import { ConflictError, NotFoundError, UnauthorizedError } from "../../lib/errors";
+import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from "../../lib/errors";
 import { generateToken, hashPassword, hashToken, verifyPassword } from "../../lib/hash";
 import { signAccessToken } from "../../lib/jwt";
 import type { AuthLoginInput, AuthRegisterInput } from "./auth.schema";
@@ -23,29 +23,56 @@ function decryptAndValidate(encrypted: string, minLength: number): string {
   return plaintext;
 }
 
+export function validatePasswordStrength(password: string): string | null {
+  if (password.length < 8) {
+    return "Password must be at least 8 characters";
+  }
+  if (!/[a-z]/.test(password)) {
+    return "Password must include at least one lowercase letter";
+  }
+  if (!/[A-Z]/.test(password)) {
+    return "Password must include at least one uppercase letter";
+  }
+  if (!/\d/.test(password)) {
+    return "Password must include at least one number";
+  }
+  return null;
+}
+
 export async function register(input: AuthRegisterInput) {
   const db = getDb();
+  const normalizedEmail = input.email.trim().toLowerCase();
 
   const existing = await db
     .select({ id: users.id })
     .from(users)
-    .where(and(eq(users.email, input.email), isNull(users.deletedAt)))
+    .where(and(eq(users.email, normalizedEmail), isNull(users.deletedAt)))
     .limit(1);
 
   if (existing.length > 0) {
     throw new ConflictError("Email already registered");
   }
 
-  const password = decryptAndValidate(input.credential, 8);
+  let password: string;
+  try {
+    password = decryptCredential(input.credential);
+  } catch {
+    throw new ValidationError("Invalid password credential");
+  }
+
+  const strengthError = validatePasswordStrength(password);
+  if (strengthError) {
+    throw new ValidationError(strengthError);
+  }
 
   const passwordHash = await hashPassword(password);
 
   const [user] = await db
     .insert(users)
     .values({
-      email: input.email,
+      email: normalizedEmail,
       passwordHash,
-      fullName: input.fullName,
+      fullName: input.fullName.trim(),
       role: "parent",
       languagePreference: input.languagePreference,
       countryCode: input.countryCode,

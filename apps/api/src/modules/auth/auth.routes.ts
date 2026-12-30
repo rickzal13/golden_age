@@ -16,6 +16,7 @@ import {
   safeStateEquals,
   verifyGoogleIdToken,
 } from "./google-oauth";
+import { verifyTurnstileToken } from "./turnstile";
 
 function isMobileClient(req: { header: (name: string) => string | undefined }): boolean {
   return req.header("x-client-type")?.toLowerCase() === "mobile";
@@ -48,6 +49,10 @@ export const authRoutes = new Hono()
 
   .post("/register", zValidator("json", authRegisterSchema), async (c) => {
     const input = c.req.valid("json");
+    const remoteIp =
+      c.req.header("cf-connecting-ip") ||
+      c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+    await verifyTurnstileToken(input.captchaToken, { remoteIp });
     const result = await register(input);
     return c.json({ data: result }, 201);
   })

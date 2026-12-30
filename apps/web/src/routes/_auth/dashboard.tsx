@@ -296,11 +296,6 @@ export default function DashboardPage() {
                     </h2>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    {(growth.data?.data.latestWeight || growth.data?.data.latestHeight) && (
-                      <span className="hidden sm:inline-flex">
-                        <Badge variant={growthStatus.variant}>{growthStatus.label}</Badge>
-                      </span>
-                    )}
                     <Link
                       to={`/children/${id}/growth`}
                       className="text-xs font-semibold text-teal-700 sm:hidden"
@@ -324,15 +319,15 @@ export default function DashboardPage() {
                   </button>
                 ) : growth.data?.data.latestWeight || growth.data?.data.latestHeight ? (
                   <div className="space-y-2.5">
-                    <div className="sm:hidden">
+                    <div>
                       <Badge variant={growthStatus.variant}>{growthStatus.label}</Badge>
                     </div>
                     <div className="grid grid-cols-3 gap-2">
-                      <div className="min-w-0 rounded-xl bg-surface-warm p-2.5 sm:p-3">
+                      <div className="min-w-0 rounded-xl bg-surface-warm p-2.5">
                         <p className="truncate text-[11px] font-medium text-ink-subtle sm:text-xs">
                           {t("dashboard.weight")}
                         </p>
-                        <p className="mt-1 truncate text-[15px] font-bold tabular-nums text-ink sm:text-xl">
+                        <p className="mt-1 truncate text-[15px] font-bold tabular-nums text-ink sm:text-lg xl:text-[15px]">
                           {growth.data.data.latestWeight?.value ?? "—"}
                           {growth.data.data.latestWeight && (
                             <span className="ml-0.5 text-[11px] font-normal text-ink-muted sm:text-xs">
@@ -341,11 +336,11 @@ export default function DashboardPage() {
                           )}
                         </p>
                       </div>
-                      <div className="min-w-0 rounded-xl bg-surface-warm p-2.5 sm:p-3">
+                      <div className="min-w-0 rounded-xl bg-surface-warm p-2.5">
                         <p className="truncate text-[11px] font-medium text-ink-subtle sm:text-xs">
                           {t("dashboard.height")}
                         </p>
-                        <p className="mt-1 truncate text-[15px] font-bold tabular-nums text-ink sm:text-xl">
+                        <p className="mt-1 truncate text-[15px] font-bold tabular-nums text-ink sm:text-lg xl:text-[15px]">
                           {growth.data.data.latestHeight?.value ?? "—"}
                           {growth.data.data.latestHeight && (
                             <span className="ml-0.5 text-[11px] font-normal text-ink-muted sm:text-xs">
@@ -354,11 +349,11 @@ export default function DashboardPage() {
                           )}
                         </p>
                       </div>
-                      <div className="min-w-0 rounded-xl bg-surface-warm p-2.5 sm:p-3">
+                      <div className="min-w-0 rounded-xl bg-surface-warm p-2.5">
                         <p className="truncate text-[11px] font-medium text-ink-subtle sm:text-xs">
                           {t("dashboard.totalRecords")}
                         </p>
-                        <p className="mt-1 truncate text-[15px] font-bold tabular-nums text-ink sm:text-xl">
+                        <p className="mt-1 truncate text-[15px] font-bold tabular-nums text-ink sm:text-lg xl:text-[15px]">
                           {growth.data.data.totalRecords}
                         </p>
                       </div>
