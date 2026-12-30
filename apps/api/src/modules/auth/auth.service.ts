@@ -118,6 +118,17 @@ export async function login(input: AuthLoginInput) {
   };
 }
 
+export const ROTATION_GRACE_MS = 30_000;
+
+export function isWithinRotationGrace(
+  token: { revokedAt: Date | null; revokedBy: string | null },
+  nowMs = Date.now(),
+): boolean {
+  if (!token.revokedAt || token.revokedBy !== "rotation") return false;
+  const elapsed = nowMs - token.revokedAt.getTime();
+  return elapsed >= 0 && elapsed <= ROTATION_GRACE_MS;
+}
+
 export async function refresh(refreshTokenValue: string) {
   const db = getDb();
   const tokenHash = hashToken(refreshTokenValue);
@@ -128,6 +139,7 @@ export async function refresh(refreshTokenValue: string) {
       userId: refreshTokens.userId,
       expiresAt: refreshTokens.expiresAt,
       revokedAt: refreshTokens.revokedAt,
+      revokedBy: refreshTokens.revokedBy,
     })
     .from(refreshTokens)
     .where(eq(refreshTokens.tokenHash, tokenHash))
@@ -138,6 +150,24 @@ export async function refresh(refreshTokenValue: string) {
   }
 
   if (token.revokedAt) {
+    if (isWithinRotationGrace(token) && new Date() <= token.expiresAt) {
+      const [graceUser] = await db
+        .select({ id: users.id, email: users.email, role: users.role })
+        .from(users)
+        .where(and(eq(users.id, token.userId), isNull(users.deletedAt)))
+        .limit(1);
+
+      if (!graceUser) throw new UnauthorizedError("User not found");
+
+      const accessToken = await signAccessToken({
+        sub: graceUser.id,
+        role: graceUser.role,
+        email: graceUser.email,
+      });
+
+      return { accessToken, refreshToken: null as string | null };
+    }
+
     await db
       .update(refreshTokens)
       .set({ revokedAt: new Date(), revokedBy: "breach_detection" })

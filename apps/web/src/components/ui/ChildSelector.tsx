@@ -1,6 +1,6 @@
 import { calculateAgeMonths } from "@golden-age/shared";
-import { Baby, ChevronDown } from "lucide-react";
-import { useId } from "react";
+import { Baby, Check, ChevronDown } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "../../lib/i18n";
 import { useSelectedChild } from "../layout/ChildContext";
@@ -11,82 +11,156 @@ export interface ChildSelectorProps {
 }
 
 export function ChildSelector({ onChange, variant = "card" }: ChildSelectorProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isId = i18n.language === "id";
   const state = useSelectedChild();
   const fallbackId = useId();
   const selectId = variant === "card" ? "selected-child" : `selected-child-${fallbackId}`;
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSheetOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sheetOpen]);
 
   const ageMonths = state.selected
     ? Math.max(0, Math.floor(calculateAgeMonths(new Date(state.selected.dateOfBirth))))
     : null;
 
-  const avatar = state.selected ? (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-100 text-xs font-bold text-teal-800">
-      {state.selected.photoUrl ? (
-        <img src={state.selected.photoUrl} alt="" className="h-8 w-8 object-cover" />
-      ) : (
-        state.selected.name.slice(0, 1).toUpperCase()
-      )}
-    </span>
-  ) : (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink-subtle">
-      <Baby className="h-4 w-4" aria-hidden="true" />
-    </span>
-  );
+  const renderAvatar = (photoUrl: string | null | undefined, name: string | undefined, size: "sm" | "md") => {
+    const dim = size === "sm" ? "h-6 w-6 text-[11px]" : "h-10 w-10 text-sm";
+    if (!name) {
+      return (
+        <span
+          className={`flex shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink-subtle ${dim}`}
+        >
+          <Baby className={size === "sm" ? "h-3.5 w-3.5" : "h-5 w-5"} aria-hidden="true" />
+        </span>
+      );
+    }
+    return (
+      <span
+        className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-100 font-bold text-teal-800 ${dim}`}
+      >
+        {photoUrl ? (
+          <img src={photoUrl} alt="" className="h-full w-full object-cover" />
+        ) : (
+          name.slice(0, 1).toUpperCase()
+        )}
+      </span>
+    );
+  };
 
   if (variant === "header") {
+    if (state.loading && !state.children.length) {
+      return (
+        <div
+          aria-label={t("common.loadingChildren")}
+          className="h-9 w-28 animate-pulse rounded-xl bg-surface-warm"
+        />
+      );
+    }
+
+    if (state.error && !state.children.length) {
+      return (
+        <button
+          type="button"
+          onClick={() => void state.retry()}
+          className="text-xs font-semibold text-rose-600 hover:underline"
+        >
+          {isId ? "Gagal memuat anak" : t("common.retry")}
+        </button>
+      );
+    }
+
+    if (!state.children.length) {
+      return (
+        <span className="truncate text-xs font-medium text-ink-subtle">
+          {isId ? "Belum ada anak" : t("common.noChildSelected")}
+        </span>
+      );
+    }
+
     return (
-      <div className="flex min-w-0 items-center gap-2">
-        <div className="relative flex min-w-0 items-center gap-2 rounded-full border border-line bg-surface-warm py-1 pl-1 pr-3 transition-colors hover:border-teal-300">
-          {avatar}
-          <div className="flex min-w-0 flex-col">
-            <label htmlFor={selectId} className="sr-only">
-              {t("common.selectedChild")}
-            </label>
-            <div className="relative flex items-center">
-              <select
-                id={selectId}
-                className="max-w-[140px] cursor-pointer appearance-none truncate bg-transparent pr-5 text-sm font-semibold text-ink focus:outline-none sm:max-w-[180px]"
-                value={state.selected?.id ?? ""}
-                disabled={state.loading || !state.children.length}
-                onChange={(e) => {
-                  state.select(e.target.value);
-                  onChange?.(e.target.value);
-                }}
-              >
-                {!state.children.length && (
-                  <option value="">
-                    {state.loading ? t("common.loadingChildren") : t("common.noChildSelected")}
-                  </option>
-                )}
-                {state.children.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-0 h-3.5 w-3.5 text-ink-subtle"
-                aria-hidden="true"
-              />
+      <>
+        <button
+          type="button"
+          onClick={() => setSheetOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={sheetOpen}
+          aria-label={t("common.selectedChild")}
+          className="inline-flex min-w-0 items-center gap-2 rounded-xl border border-line bg-surface-warm px-2.5 py-1.5 text-left transition-colors hover:border-teal-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600"
+        >
+          {renderAvatar(state.selected?.photoUrl, state.selected?.name, "sm")}
+          <span className="max-w-[130px] truncate text-[13px] font-semibold text-ink sm:max-w-[180px]">
+            {state.selected?.name}
+          </span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
+        </button>
+
+        {sheetOpen && (
+          <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+            <button
+              type="button"
+              aria-label={t("common.closeDialog")}
+              className="fixed inset-0 bg-teal-900/30 backdrop-blur-xs"
+              onClick={() => setSheetOpen(false)}
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={isId ? "Pilih Anak" : "Switch Child"}
+              className="safe-area-pb relative z-10 w-full max-w-md rounded-t-3xl border border-line bg-surface p-5 shadow-xl sm:rounded-3xl"
+            >
+              <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong sm:hidden" />
+              <h2 className="px-1 text-base font-bold text-ink">
+                {isId ? "Pilih Anak" : "Switch Child"}
+              </h2>
+              <ul className="mt-3 max-h-[60vh] space-y-1.5 overflow-y-auto">
+                {state.children.map((child) => {
+                  const isActive = state.selected?.id === child.id;
+                  const months = Math.max(
+                    0,
+                    Math.floor(calculateAgeMonths(new Date(child.dateOfBirth))),
+                  );
+                  return (
+                    <li key={child.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          state.select(child.id);
+                          onChange?.(child.id);
+                          setSheetOpen(false);
+                        }}
+                        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 ${
+                          isActive
+                            ? "bg-teal-50 text-teal-900"
+                            : "text-ink hover:bg-surface-warm"
+                        }`}
+                      >
+                        {renderAvatar(child.photoUrl, child.name, "md")}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-ink">{child.name}</p>
+                          <p className="text-xs text-ink-muted">
+                            {t("common.monthsOld", { count: months })}
+                          </p>
+                        </div>
+                        {isActive && (
+                          <Check className="h-4.5 w-4.5 shrink-0 text-teal-700" aria-hidden="true" />
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
-            {ageMonths !== null && (
-              <span className="hidden text-[11px] leading-tight text-ink-muted sm:block">
-                {t("common.monthsOld", { count: ageMonths })}
-              </span>
-            )}
           </div>
-        </div>
-        {state.error && (
-          <button
-            type="button"
-            onClick={() => void state.retry()}
-            className="text-xs font-semibold text-rose-600 hover:underline"
-          >
-            {t("common.retry")}
-          </button>
         )}
-      </div>
+      </>
     );
   }
 
@@ -94,9 +168,12 @@ export function ChildSelector({ onChange, variant = "card" }: ChildSelectorProps
     <div className="rounded-2xl border border-teal-200/60 bg-teal-50/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          {avatar}
+          {renderAvatar(state.selected?.photoUrl, state.selected?.name, "md")}
           <div>
-            <label htmlFor={selectId} className="block text-xs font-semibold uppercase tracking-wide text-teal-800">
+            <label
+              htmlFor={selectId}
+              className="block text-xs font-semibold uppercase tracking-wide text-teal-800"
+            >
               {t("common.selectedChild")}
             </label>
             {ageMonths !== null && (

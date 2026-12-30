@@ -1,11 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, lazy, useEffect } from "react";
-import { BrowserRouter, Outlet, Route, Routes } from "react-router";
+import { BrowserRouter, Outlet, Route, Routes, useLocation } from "react-router";
 import { AppShell } from "./components/layout/AppShell";
 import { AuthGuard } from "./components/layout/AuthGuard";
 import { ToastProvider } from "./components/ui/Toast";
 import { getProfileApi } from "./features/auth/api";
 import { useAuthStore } from "./features/auth/store";
+import { refreshAccessToken } from "./lib/api-client";
 import { queryClient } from "./lib/query-client";
 
 import ChildDetailPage from "./routes/_auth/children/$childId";
@@ -38,10 +39,20 @@ const PlayGamesPage = lazy(() => import("./routes/_auth/children/play-games"));
 const PlayStoriesPage = lazy(() => import("./routes/_auth/children/play-stories"));
 const AdminAiAccessPage = lazy(() => import("./routes/_auth/admin/ai-access"));
 
+const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/auth/callback"]);
+
 function AuthInitializer({ children }: { children: React.ReactNode }) {
   const { setAuth, clearAuth, setLoading, isAuthenticated, user } = useAuthStore();
+  const { pathname } = useLocation();
 
   useEffect(() => {
+    let cancelled = false;
+
+    if (pathname === "/auth/callback") {
+      setLoading(false);
+      return;
+    }
+
     if (isAuthenticated && !user) {
       const token = useAuthStore.getState().accessToken;
       if (!token) {
@@ -49,13 +60,43 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
         return;
       }
       getProfileApi()
-        .then((res) => setAuth(res.data, token))
-        .catch(() => clearAuth())
-        .finally(() => setLoading(false));
+        .then((res) => {
+          if (cancelled) return;
+          const latestToken =
+            localStorage.getItem("accessToken") ?? useAuthStore.getState().accessToken ?? token;
+          setAuth(res.data, latestToken);
+        })
+        .catch(() => {
+          if (!cancelled) clearAuth();
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    } else if (!isAuthenticated && !PUBLIC_PATHS.has(pathname)) {
+      (async () => {
+        const nextToken = await refreshAccessToken();
+        if (cancelled) return;
+        if (!nextToken) {
+          setLoading(false);
+          return;
+        }
+        try {
+          const res = await getProfileApi();
+          if (!cancelled) setAuth(res.data, nextToken);
+        } catch {
+          if (!cancelled) clearAuth();
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
+      })();
     } else {
       setLoading(false);
     }
-  }, [isAuthenticated, user, setAuth, clearAuth, setLoading]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, isAuthenticated, user, setAuth, clearAuth, setLoading]);
 
   return <>{children}</>;
 }

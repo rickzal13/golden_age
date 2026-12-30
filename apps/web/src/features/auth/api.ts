@@ -1,5 +1,5 @@
 import type { User } from "@golden-age/shared";
-import { apiClient } from "../../lib/api-client";
+import { apiClient, refreshAccessToken } from "../../lib/api-client";
 import { encryptCredential } from "../../lib/encryption";
 
 interface LoginResponse {
@@ -46,20 +46,9 @@ export async function getProfileApi(): Promise<ProfileResponse> {
 }
 
 export async function refreshAccessTokenApi(): Promise<string> {
-  const res = await fetch("/api/v1/auth/refresh", {
-    method: "POST",
-    credentials: "include",
-  });
-  if (!res.ok) {
-    throw new Error("Refresh failed");
-  }
-  const payload = (await res.json()) as {
-    accessToken?: string;
-    data?: { accessToken?: string };
-  };
-  const accessToken = payload.data?.accessToken ?? payload.accessToken;
+  const accessToken = await refreshAccessToken();
   if (!accessToken) {
-    throw new Error("Missing access token");
+    throw new Error("Refresh failed");
   }
   return accessToken;
 }

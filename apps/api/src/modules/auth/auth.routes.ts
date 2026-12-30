@@ -221,20 +221,22 @@ export const authRoutes = new Hono()
       return c.json({
         data: {
           accessToken: result.accessToken,
-          refreshToken: result.refreshToken,
+          ...(result.refreshToken ? { refreshToken: result.refreshToken } : {}),
         },
       });
     }
 
     const result = await refresh(cookieToken);
 
-    setCookie(c, REFRESH_COOKIE, result.refreshToken, {
-      httpOnly: true,
-      secure: isSecureCookie,
-      sameSite: "Lax",
-      path: "/api/v1/auth",
-      maxAge: REFRESH_MAX_AGE,
-    });
+    if (result.refreshToken) {
+      setCookie(c, REFRESH_COOKIE, result.refreshToken, {
+        httpOnly: true,
+        secure: isSecureCookie,
+        sameSite: "Lax",
+        path: "/api/v1/auth",
+        maxAge: REFRESH_MAX_AGE,
+      });
+    }
 
     return c.json({ data: { accessToken: result.accessToken } });
   })

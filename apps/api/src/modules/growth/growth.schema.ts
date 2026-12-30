@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const createGrowthSchema = z.object({
-  childId: z.string().uuid(),
+  childId: z.string().uuid().optional(),
   type: z.enum(["weight", "height", "head_circumference"]),
   value: z.number(),
   unit: z.string(),

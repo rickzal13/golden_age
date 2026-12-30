@@ -44,7 +44,7 @@ export async function signAccessToken(payload: JwtPayload): Promise<string> {
   return new jose.SignJWT({ ...payload })
     .setProtectedHeader({ alg: "RS256" })
     .setIssuedAt()
-    .setExpirationTime("15 minutes")
+    .setExpirationTime("1 hour")
     .setJti(crypto.randomUUID())
     .sign(privateKey);
 }

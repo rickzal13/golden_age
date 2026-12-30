@@ -17,7 +17,10 @@ export async function listGrowthRecords(childId: string, parentId: string) {
     .orderBy(growthRecords.measurementDate);
 }
 
-export async function createGrowthRecord(parentId: string, input: CreateGrowthInput) {
+export async function createGrowthRecord(
+  parentId: string,
+  input: CreateGrowthInput & { childId: string },
+) {
   await verifyOwnership(input.childId, parentId);
   const db = getDb();
 
@@ -208,6 +211,7 @@ export async function getGrowthSummary(childId: string, parentId: string) {
 
   const weightRecords = records.filter((r) => r.type === "weight");
   const heightRecords = records.filter((r) => r.type === "height");
+  const headRecords = records.filter((r) => r.type === "head_circumference");
 
   return {
     latestWeight:
@@ -224,6 +228,14 @@ export async function getGrowthSummary(childId: string, parentId: string) {
             value: Number(heightRecords[heightRecords.length - 1]!.value),
             date: heightRecords[heightRecords.length - 1]!.measurementDate,
             statusColor: heightRecords[heightRecords.length - 1]!.statusColor,
+          }
+        : null,
+    latestHeadCircumference:
+      headRecords.length > 0
+        ? {
+            value: Number(headRecords[headRecords.length - 1]!.value),
+            date: headRecords[headRecords.length - 1]!.measurementDate,
+            statusColor: headRecords[headRecords.length - 1]!.statusColor,
           }
         : null,
     lastMeasurementDate: records.length > 0 ? records[records.length - 1]!.measurementDate : null,

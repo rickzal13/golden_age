@@ -12,6 +12,13 @@ export function GoogleButton({
   return (
     <a
       href={href}
+      onClick={() => {
+        try {
+          localStorage.removeItem("accessToken");
+        } catch {
+          // Ignore storage restrictions
+        }
+      }}
       className={`inline-flex w-full items-center justify-center gap-3 rounded-xl border border-line-strong bg-surface px-4 py-3 text-sm font-semibold text-ink shadow-sm transition-colors hover:border-teal-300 hover:bg-surface-warm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 ${className}`}
     >
       <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">

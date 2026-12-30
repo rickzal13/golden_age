@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { SignJWT, generateKeyPair } from "jose";
+import { ROTATION_GRACE_MS, isWithinRotationGrace } from "../src/modules/auth/auth.service";
 import {
   getAllowedGoogleClientIds,
   verifyGoogleIdToken,
@@ -65,5 +66,34 @@ describe("mobile auth helpers", () => {
     await expect(
       verifyGoogleIdToken(unverifiedJwt, ["android-id.apps.googleusercontent.com"], publicKey),
     ).rejects.toThrow("google_email_unverified");
+  });
+
+  it("applies 30s grace window only to recently rotated refresh tokens", () => {
+    const now = Date.now();
+    expect(
+      isWithinRotationGrace(
+        { revokedAt: new Date(now - 5_000), revokedBy: "rotation" },
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      isWithinRotationGrace(
+        { revokedAt: new Date(now - ROTATION_GRACE_MS - 1_000), revokedBy: "rotation" },
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      isWithinRotationGrace(
+        { revokedAt: new Date(now - 2_000), revokedBy: "user_logout" },
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      isWithinRotationGrace(
+        { revokedAt: new Date(now - 2_000), revokedBy: "breach_detection" },
+        now,
+      ),
+    ).toBe(false);
+    expect(isWithinRotationGrace({ revokedAt: null, revokedBy: null }, now)).toBe(false);
   });
 });

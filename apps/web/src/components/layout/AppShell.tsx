@@ -13,9 +13,8 @@ import {
   Syringe,
   UserCircle,
   Utensils,
-  X,
 } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { getMyAiAccessApi } from "../../features/ai-access/api";
@@ -40,6 +39,7 @@ const navItems = [
 const adminNavItem = { key: "adminAi", path: "/admin/ai-access", icon: ShieldCheck } as const;
 
 const mobilePrimaryKeys = new Set<string>(["dashboard", "children", "milestones", "vaccinations"]);
+const mobileSecondaryKeys = new Set<string>(["play", "kpsp", "nutrition", "medical", "profile"]);
 
 function resolveActivePath(pathname: string): string {
   if (pathname.startsWith("/admin")) return "/admin/ai-access";
@@ -61,14 +61,15 @@ function getChildSubRoute(pathname: string): string | null {
 }
 
 function ShellContent({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isId = i18n.language === "id";
   const { user, logout } = useAuth();
   const { showToast } = useToast();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const aiAccessQuery = useQuery({
     queryKey: ["ai-access-me"],
@@ -79,9 +80,23 @@ function ShellContent({ children }: { children: ReactNode }) {
   const isSuperAdmin = aiAccessQuery.data?.data?.isSuperAdmin === true;
   const visibleNavItems = isSuperAdmin ? [...navItems, adminNavItem] : [...navItems];
 
+  const mobileMoreItems = [
+    ...navItems.filter((i) => mobileSecondaryKeys.has(i.key)),
+    ...(isSuperAdmin ? [adminNavItem] : []),
+  ];
+
   useEffect(() => {
-    if (pathname) dialog.current?.close();
+    if (pathname) setMoreOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [moreOpen]);
 
   const active = resolveActivePath(pathname);
   const activeItem = visibleNavItems.find((i) => i.path === active);
@@ -152,9 +167,6 @@ function ShellContent({ children }: { children: ReactNode }) {
       </nav>
 
       <div className="space-y-4 border-t border-line pt-4">
-        <div className="px-2 sm:hidden">
-          <LanguageToggle className="w-full justify-center" />
-        </div>
         <div className="flex items-center gap-3 px-2">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-bold text-teal-800">
             {userInitial}
@@ -193,33 +205,64 @@ function ShellContent({ children }: { children: ReactNode }) {
         {sidebarContent}
       </aside>
 
-      {/* Mobile "More" drawer */}
-      <dialog
-        ref={dialog}
-        aria-label={t("nav.mainNavigation")}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") dialog.current?.close();
-        }}
-        className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-80 max-w-[85vw] border-l border-line bg-surface p-0 shadow-xl backdrop:bg-teal-900/30 backdrop:backdrop-blur-sm"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) dialog.current?.close();
-        }}
-      >
-        <button
-          type="button"
-          className="absolute right-4 top-6 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-surface-warm text-ink-muted hover:text-ink"
-          onClick={() => dialog.current?.close()}
-          aria-label={t("nav.closeMenu")}
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
-        {sidebarContent}
-      </dialog>
+      {/* Mobile "More" Bottom Sheet (matching Flutter AppShell) */}
+      {moreOpen && (
+        <div className="fixed inset-0 z-50 flex items-end lg:hidden">
+          <button
+            type="button"
+            aria-label={t("nav.closeMenu")}
+            className="fixed inset-0 bg-teal-900/30 backdrop-blur-xs"
+            onClick={() => setMoreOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={isId ? "Menu Lainnya" : "More Features"}
+            className="safe-area-pb relative z-10 w-full rounded-t-3xl border-t border-line bg-surface px-4 pb-5 pt-3 shadow-xl"
+          >
+            <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong" />
+            <div className="mb-3 flex items-center justify-between gap-3 px-2">
+              <h2 className="text-base font-bold text-ink">
+                {isId ? "Menu Lainnya" : "More Features"}
+              </h2>
+              <LanguageToggle compact />
+            </div>
+            <nav aria-label={isId ? "Menu Lainnya" : "More Features"} className="space-y-1">
+              {mobileMoreItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = active === item.path;
+                const label =
+                  item.key === "profile"
+                    ? isId
+                      ? "Profil & Keluarga"
+                      : "Profile & Family"
+                    : t(`nav.${item.key}`);
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => setMoreOpen(false)}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${
+                      isActive
+                        ? "bg-teal-50 text-teal-800"
+                        : "text-ink hover:bg-surface-warm"
+                    }`}
+                  >
+                    <Icon className="h-5 w-5 shrink-0 text-teal-700" aria-hidden="true" />
+                    <span>{label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+      )}
 
       <div className="lg:pl-64">
         {/* Global sticky top bar with ChildSelector context switcher */}
-        <header className="safe-area-pt sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="safe-area-pt sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-2.5 backdrop-blur sm:px-6 lg:px-8 lg:py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Link
               to="/dashboard"
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white lg:hidden"
@@ -234,14 +277,18 @@ function ShellContent({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex shrink-0 items-center gap-3">
-            <LanguageToggle className="hidden sm:inline-flex" />
+            <LanguageToggle compact className="lg:hidden" />
+            <LanguageToggle className="hidden lg:inline-flex" />
             <span className="hidden text-sm text-ink-muted md:inline">
               {t("common.welcome", { name: user?.fullName?.split(" ")[0] ?? "" })}
             </span>
           </div>
         </header>
 
-        <main id="main-content" className="pb-24 lg:pb-8">
+        <main
+          id="main-content"
+          className="pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-8"
+        >
           {children}
         </main>
       </div>
@@ -271,8 +318,9 @@ function ShellContent({ children }: { children: ReactNode }) {
           })}
           <button
             type="button"
-            onClick={() => dialog.current?.showModal()}
+            onClick={() => setMoreOpen(true)}
             aria-label={t("nav.openMenu")}
+            aria-expanded={moreOpen}
             className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors ${
               isSecondaryActive ? "text-teal-700" : "text-ink-subtle hover:text-ink"
             }`}

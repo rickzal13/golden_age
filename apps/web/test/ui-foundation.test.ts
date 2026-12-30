@@ -92,4 +92,13 @@ describe("Phase 1 UI foundation", () => {
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("id");
     expect(document.documentElement.lang).toBe("id");
   });
+
+  it("renders compact LanguageToggle without Globe icon and switches language", () => {
+    const view = render(h(LanguageToggle, { compact: true }));
+    expect(view.container.querySelector("svg")).toBeNull();
+    const idButton = view.getByRole("button", { name: "id" });
+    fireEvent.click(idButton);
+    expect(i18next.language).toBe("id");
+    expect(idButton.className).toContain("bg-teal-600");
+  });
 });

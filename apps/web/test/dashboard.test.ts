@@ -47,6 +47,32 @@ it("selects another child and retains the selection", async () => {
   fireEvent.change(select, { target: { value: "b" } });
   expect(select.value).toBe("b");
 });
+it("opens Switch Child bottom sheet on header variant and switches child", async () => {
+  let changedTo = "";
+  const view = setup(
+    [
+      { id: "a", name: "Aisyah", dateOfBirth: "2024-01-01" },
+      { id: "b", name: "Bima", dateOfBirth: "2025-01-01" },
+    ],
+    h(ChildSelector, {
+      variant: "header",
+      onChange: (id: string) => {
+        changedTo = id;
+      },
+    }),
+  );
+  const trigger = await view.findByRole("button", { name: "Selected child" });
+  expect(trigger.textContent).toContain("Aisyah");
+
+  fireEvent.click(trigger);
+  const dialog = view.getByRole("dialog", { name: "Switch Child" });
+  expect(dialog).toBeTruthy();
+
+  fireEvent.click(view.getByRole("button", { name: /Bima/ }));
+  expect(changedTo).toBe("b");
+  expect(view.queryByRole("dialog")).toBeNull();
+  expect(view.getByRole("button", { name: "Selected child" }).textContent).toContain("Bima");
+});
 it("offers add child when vaccinations has no child", async () => {
   const view = setup([], h(Entry));
   await waitFor(() =>
