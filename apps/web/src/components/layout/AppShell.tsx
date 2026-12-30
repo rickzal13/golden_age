@@ -218,70 +218,77 @@ function ShellContent({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label={isId ? "Menu Lainnya" : "More Features"}
-            className="safe-area-pb relative z-10 w-full rounded-t-3xl border-t border-line bg-surface px-4 pb-5 pt-3 shadow-xl"
+            className="safe-area-pb relative z-10 w-full rounded-t-3xl border-t border-line bg-surface shadow-xl"
           >
-            <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong" />
-            <div className="mb-3 flex items-center justify-between gap-3 px-2">
-              <h2 className="text-base font-bold text-ink">
-                {isId ? "Menu Lainnya" : "More Features"}
-              </h2>
-              <LanguageToggle compact />
+            <div className="px-4 pb-5 pt-3">
+              <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong" />
+              <div className="mb-3 flex items-center justify-between gap-3 px-2">
+                <h2 className="text-base font-bold text-ink">
+                  {isId ? "Menu Lainnya" : "More Features"}
+                </h2>
+              </div>
+              <nav aria-label={isId ? "Menu Lainnya" : "More Features"} className="space-y-1">
+                {mobileMoreItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = active === item.path;
+                  const label =
+                    item.key === "profile"
+                      ? isId
+                        ? "Profil & Keluarga"
+                        : "Profile & Family"
+                      : t(`nav.${item.key}`);
+                  return (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      aria-current={isActive ? "page" : undefined}
+                      onClick={() => setMoreOpen(false)}
+                      className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${
+                        isActive
+                          ? "bg-teal-50 text-teal-800"
+                          : "text-ink hover:bg-surface-warm"
+                      }`}
+                    >
+                      <Icon className="h-5 w-5 shrink-0 text-teal-700" aria-hidden="true" />
+                      <span>{label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
             </div>
-            <nav aria-label={isId ? "Menu Lainnya" : "More Features"} className="space-y-1">
-              {mobileMoreItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = active === item.path;
-                const label =
-                  item.key === "profile"
-                    ? isId
-                      ? "Profil & Keluarga"
-                      : "Profile & Family"
-                    : t(`nav.${item.key}`);
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={() => setMoreOpen(false)}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${
-                      isActive
-                        ? "bg-teal-50 text-teal-800"
-                        : "text-ink hover:bg-surface-warm"
-                    }`}
-                  >
-                    <Icon className="h-5 w-5 shrink-0 text-teal-700" aria-hidden="true" />
-                    <span>{label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
           </div>
         </div>
       )}
 
       <div className="lg:pl-64">
         {/* Global sticky top bar with ChildSelector context switcher */}
-        <header className="safe-area-pt sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-2.5 backdrop-blur sm:px-6 lg:px-8 lg:py-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Link
-              to="/dashboard"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white lg:hidden"
-              aria-label={t("app.name")}
-            >
-              <Sprout className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <p className="hidden truncate text-base font-semibold text-ink lg:block">
-              {activeItem ? t(`nav.${activeItem.key}`) : t("app.name")}
-            </p>
-            <ChildSelector variant="header" onChange={handleChildChange} />
-          </div>
+        <header className="safe-area-pt sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
+          <div className="flex items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6 lg:px-8 lg:py-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Link
+                to="/dashboard"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white lg:hidden"
+                aria-label={t("app.name")}
+              >
+                <Sprout className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <p className="hidden truncate text-base font-semibold text-ink lg:block">
+                {activeItem ? t(`nav.${activeItem.key}`) : t("app.name")}
+              </p>
+              <ChildSelector variant="header" onChange={handleChildChange} />
+            </div>
 
-          <div className="flex shrink-0 items-center gap-3">
-            <LanguageToggle compact className="lg:hidden" />
-            <LanguageToggle className="hidden lg:inline-flex" />
-            <span className="hidden text-sm text-ink-muted md:inline">
-              {t("common.welcome", { name: user?.fullName?.split(" ")[0] ?? "" })}
-            </span>
+            <div className="flex shrink-0 items-center gap-3">
+              <div className="lg:hidden">
+                <LanguageToggle compact />
+              </div>
+              <div className="hidden lg:block">
+                <LanguageToggle />
+              </div>
+              <span className="hidden text-sm text-ink-muted md:inline">
+                {t("common.welcome", { name: user?.fullName?.split(" ")[0] ?? "" })}
+              </span>
+            </div>
           </div>
         </header>
 
@@ -307,11 +314,17 @@ function ShellContent({ children }: { children: ReactNode }) {
                 key={item.path}
                 to={item.path}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors ${
-                  isActive ? "text-teal-700" : "text-ink-subtle hover:text-ink"
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] transition-colors ${
+                  isActive ? "font-bold text-teal-700" : "font-medium text-ink-subtle hover:text-ink"
                 }`}
               >
-                <Icon className="h-5 w-5" aria-hidden="true" />
+                <span
+                  className={`flex items-center justify-center rounded-full px-3 py-1 transition-colors ${
+                    isActive ? "bg-teal-50 text-teal-700" : ""
+                  }`}
+                >
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
                 <span className="truncate">{t(`nav.${item.key}`)}</span>
               </Link>
             );
@@ -321,11 +334,19 @@ function ShellContent({ children }: { children: ReactNode }) {
             onClick={() => setMoreOpen(true)}
             aria-label={t("nav.openMenu")}
             aria-expanded={moreOpen}
-            className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors ${
-              isSecondaryActive ? "text-teal-700" : "text-ink-subtle hover:text-ink"
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] transition-colors ${
+              isSecondaryActive
+                ? "font-bold text-teal-700"
+                : "font-medium text-ink-subtle hover:text-ink"
             }`}
           >
-            <Menu className="h-5 w-5" aria-hidden="true" />
+            <span
+              className={`flex items-center justify-center rounded-full px-3 py-1 transition-colors ${
+                isSecondaryActive ? "bg-teal-50 text-teal-700" : ""
+              }`}
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </span>
             <span>{t("nav.more")}</span>
           </button>
         </div>

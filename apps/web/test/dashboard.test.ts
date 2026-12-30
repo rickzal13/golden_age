@@ -9,11 +9,13 @@ Object.assign(globalThis, {
   HTMLElement: window.HTMLElement,
 });
 const { createElement: h } = await import("react");
-const { render, cleanup, waitFor, fireEvent } = await import("@testing-library/react");
+const { render, cleanup, waitFor, fireEvent, within } = await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { MemoryRouter } = await import("react-router");
+const { AppShell } = await import("../src/components/layout/AppShell");
 const { ChildProvider } = await import("../src/components/layout/ChildContext");
 const { ChildSelector } = await import("../src/components/ui/ChildSelector");
+const { ToastProvider } = await import("../src/components/ui/Toast");
 const { default: Entry } = await import("../src/routes/_auth/vaccinations-entry");
 const original = globalThis.fetch;
 afterEach(() => {
@@ -54,12 +56,16 @@ it("opens Switch Child bottom sheet on header variant and switches child", async
       { id: "a", name: "Aisyah", dateOfBirth: "2024-01-01" },
       { id: "b", name: "Bima", dateOfBirth: "2025-01-01" },
     ],
-    h(ChildSelector, {
-      variant: "header",
-      onChange: (id: string) => {
-        changedTo = id;
-      },
-    }),
+    h(
+      "header",
+      null,
+      h(ChildSelector, {
+        variant: "header",
+        onChange: (id: string) => {
+          changedTo = id;
+        },
+      }),
+    ),
   );
   const trigger = await view.findByRole("button", { name: "Selected child" });
   expect(trigger.textContent).toContain("Aisyah");
@@ -67,11 +73,56 @@ it("opens Switch Child bottom sheet on header variant and switches child", async
   fireEvent.click(trigger);
   const dialog = view.getByRole("dialog", { name: "Switch Child" });
   expect(dialog).toBeTruthy();
+  expect(dialog.closest("header")).toBeNull();
+  expect(within(dialog).getByRole("link", { name: "Manage" }).getAttribute("href")).toBe(
+    "/children",
+  );
 
-  fireEvent.click(view.getByRole("button", { name: /Bima/ }));
+  fireEvent.click(within(dialog).getByRole("button", { name: /Bima/ }));
   expect(changedTo).toBe("b");
   expect(view.queryByRole("dialog")).toBeNull();
   expect(view.getByRole("button", { name: "Selected child" }).textContent).toContain("Bima");
+});
+it("renders responsive LanguageToggle wrappers in AppShell and omits Language/Sign Out from More sheet", async () => {
+  globalThis.fetch = Object.assign(
+    async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/api/v1/ai-access/me")) {
+        return Response.json({ data: { isSuperAdmin: false, features: [] } });
+      }
+      return Response.json({ data: [{ id: "a", name: "Aisyah", dateOfBirth: "2024-01-01" }] });
+    },
+    { preconnect: original.preconnect },
+  );
+
+  const view = render(
+    h(
+      QueryClientProvider,
+      { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+      h(
+        MemoryRouter,
+        { initialEntries: ["/dashboard"] },
+        h(ToastProvider, null, h(AppShell, null, h("div", null, "Page"))),
+      ),
+    ),
+  );
+
+  const header = view.container.querySelector("header");
+  expect(header).toBeTruthy();
+  const toggles = within(header!).getAllByRole("group", { name: "Language" });
+  expect(toggles.length).toBe(2);
+  expect(toggles[0]!.parentElement?.className).toContain("lg:hidden");
+  expect(toggles[1]!.parentElement?.className).toContain("hidden");
+  expect(toggles[1]!.parentElement?.className).toContain("lg:block");
+  for (const toggle of toggles) {
+    const tokens = toggle.className.split(/\s+/);
+    expect(!(tokens.includes("hidden") && tokens.includes("inline-flex"))).toBe(true);
+  }
+
+  fireEvent.click(view.getByRole("button", { name: "Open menu" }));
+  const dialog = view.getByRole("dialog", { name: "More Features" });
+  expect(within(dialog).queryByRole("group", { name: "Language" })).toBeNull();
+  expect(within(dialog).queryByRole("button", { name: /Sign Out/i })).toBeNull();
 });
 it("offers add child when vaccinations has no child", async () => {
   const view = setup([], h(Entry));

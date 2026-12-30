@@ -101,4 +101,13 @@ describe("Phase 1 UI foundation", () => {
     expect(i18next.language).toBe("id");
     expect(idButton.className).toContain("bg-teal-600");
   });
+
+  it("omits bare inline-flex when hidden class is passed to LanguageToggle", () => {
+    const view = render(h(LanguageToggle, { className: "hidden lg:inline-flex" }));
+    const group = view.getByRole("group", { name: "Language" });
+    const tokens = group.className.split(/\s+/);
+    expect(tokens).toContain("hidden");
+    expect(tokens).toContain("lg:inline-flex");
+    expect(tokens).not.toContain("inline-flex");
+  });
 });

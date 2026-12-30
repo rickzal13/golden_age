@@ -18,11 +18,13 @@ export function LanguageToggle({
     }
   };
 
+  const displayClass = /\bhidden\b/.test(className) ? "" : "inline-flex";
+
   return (
     <div
       role="group"
       aria-label={t("common.language")}
-      className={`inline-flex items-center gap-0.5 rounded-[10px] border border-line bg-surface-warm p-[3px] ${className}`}
+      className={`${displayClass} items-center gap-0.5 rounded-[10px] border border-line bg-surface-warm p-[3px] ${className}`}
     >
       {!compact && <Globe className="ml-1.5 mr-0.5 h-3.5 w-3.5 text-ink-subtle" aria-hidden="true" />}
       {(["en", "id"] as const).map((lang) => {
