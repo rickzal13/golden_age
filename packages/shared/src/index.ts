@@ -6,6 +6,7 @@ export * from "./kpsp";
 export * from "./nutrition";
 export * from "./medical";
 export * from "./play";
+export * from "./stimulation";
 export * from "./ai-access";
 export * from "./family";
 export * from "./constants";

@@ -33,6 +33,8 @@ import LoginPage from "./routes/_public/login";
 import SignupPage from "./routes/_public/signup";
 
 const PlayEntry = lazy(() => import("./routes/_auth/play-entry"));
+const StimulationEntry = lazy(() => import("./routes/_auth/stimulation-entry"));
+const StimulationPage = lazy(() => import("./routes/_auth/children/stimulation"));
 const PlayPage = lazy(() => import("./routes/_auth/children/play"));
 const PlayBankPage = lazy(() => import("./routes/_auth/children/play-bank"));
 const PlayGamesPage = lazy(() => import("./routes/_auth/children/play-games"));
@@ -136,6 +138,7 @@ export function App() {
               <Route path="/vaccinations" element={<VaccinationsEntry />} />
               <Route path="/milestones" element={<MilestonesEntry />} />
               <Route path="/play" element={<PlayEntry />} />
+              <Route path="/stimulation" element={<StimulationEntry />} />
               <Route path="/kpsp" element={<KpspEntry />} />
               <Route path="/nutrition" element={<NutritionEntry />} />
               <Route path="/medical" element={<MedicalEntry />} />
@@ -147,6 +150,7 @@ export function App() {
               <Route path="/children/:childId/vaccinations" element={<VaccinationsPage />} />
               <Route path="/children/:childId/milestones" element={<MilestonesPage />} />
               <Route path="/children/:childId/play" element={<PlayPage />} />
+              <Route path="/children/:childId/stimulation" element={<StimulationPage />} />
               <Route path="/children/:childId/play/bank" element={<PlayBankPage />} />
               <Route path="/children/:childId/play/games" element={<PlayGamesPage />} />
               <Route path="/children/:childId/play/stories" element={<PlayStoriesPage />} />

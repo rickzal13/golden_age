@@ -3,6 +3,7 @@ import {
   Baby,
   Blocks,
   ClipboardCheck,
+  HeartHandshake,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,6 +29,7 @@ const navItems = [
   { key: "dashboard", path: "/dashboard", icon: LayoutDashboard },
   { key: "children", path: "/children", icon: Baby },
   { key: "milestones", path: "/milestones", icon: Sparkles },
+  { key: "stimulation", path: "/stimulation", icon: HeartHandshake },
   { key: "play", path: "/play", icon: Blocks },
   { key: "kpsp", path: "/kpsp", icon: ClipboardCheck },
   { key: "nutrition", path: "/nutrition", icon: Utensils },
@@ -39,7 +41,7 @@ const navItems = [
 const adminNavItem = { key: "adminAi", path: "/admin/ai-access", icon: ShieldCheck } as const;
 
 const mobilePrimaryKeys = new Set<string>(["dashboard", "children", "milestones", "vaccinations"]);
-const mobileSecondaryKeys = new Set<string>(["play", "kpsp", "nutrition", "medical", "profile"]);
+const mobileSecondaryKeys = new Set<string>(["stimulation", "play", "kpsp", "nutrition", "medical", "profile"]);
 
 function resolveActivePath(pathname: string): string {
   if (pathname.startsWith("/admin")) return "/admin/ai-access";
@@ -47,6 +49,7 @@ function resolveActivePath(pathname: string): string {
   if (pathname.includes("/medical")) return "/medical";
   if (pathname.includes("/nutrition")) return "/nutrition";
   if (pathname.includes("/kpsp")) return "/kpsp";
+  if (pathname.includes("/stimulation")) return "/stimulation";
   if (pathname.includes("/play")) return "/play";
   if (pathname.includes("/milestones")) return "/milestones";
   if (pathname.startsWith("/children")) return "/children";

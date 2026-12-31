@@ -7,6 +7,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -389,6 +390,7 @@ export const playActivities = pgTable("play_activities", {
   whyItMattersEn: text("why_it_matters_en").notNull(),
   durationMinutes: integer("duration_minutes").notNull().default(10),
   milestoneCodes: jsonb("milestone_codes").$type<string[]>().notNull().default([]),
+  skillTags: jsonb("skill_tags").$type<string[]>().notNull().default([]),
   mode: varchar("mode", { length: 20 }).notNull().default("offline"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -401,6 +403,9 @@ export const playLogs = pgTable("play_logs", {
   activityId: uuid("activity_id").references(() => playActivities.id, { onDelete: "set null" }),
   customTitle: varchar("custom_title", { length: 200 }).notNull(),
   domain: varchar("domain", { length: 32 }).notNull(),
+  skillTag: varchar("skill_tag", { length: 32 }),
+  patienceRating: smallint("patience_rating"),
+  missionCode: varchar("mission_code", { length: 64 }),
   reaction: varchar("reaction", { length: 20 }).notNull(),
   notes: text("notes"),
   durationMinutes: integer("duration_minutes").notNull().default(10),
@@ -408,6 +413,23 @@ export const playLogs = pgTable("play_logs", {
   createdBy: uuid("created_by")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const stimulationCheckins = pgTable("stimulation_checkins", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  childId: uuid("child_id")
+    .notNull()
+    .references(() => children.id, { onDelete: "cascade" }),
+  parentId: uuid("parent_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  responses: jsonb("responses").$type<Array<{ questionCode: string; score: number }>>().notNull(),
+  prioritySkills: jsonb("priority_skills").$type<string[]>().notNull().default([]),
+  hasBiologicalFlag: boolean("has_biological_flag").notNull().default(false),
+  hasOverstimulationFlag: boolean("has_overstimulation_flag").notNull().default(false),
+  notes: text("notes"),
+  checkedAt: date("checked_at").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
