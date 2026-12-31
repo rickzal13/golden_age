@@ -126,7 +126,16 @@ export function selectDailyMissions(
   const eligible = STIMULATION_CATALOG.filter(
     (m) => ageMonths >= m.minMonths && ageMonths <= m.maxMonths,
   );
-  const pool = eligible.length >= count ? eligible : STIMULATION_CATALOG;
+  // Strictly keep age-appropriate activities; only if fewer than `count` exist,
+  // fill using the closest-in-age entries instead of random older-child games.
+  const pool =
+    eligible.length >= count
+      ? eligible
+      : [...STIMULATION_CATALOG].sort((a, b) => {
+          const da = ageMonths < a.minMonths ? a.minMonths - ageMonths : Math.max(0, ageMonths - a.maxMonths);
+          const db = ageMonths < b.minMonths ? b.minMonths - ageMonths : Math.max(0, ageMonths - b.maxMonths);
+          return da - db;
+        }).slice(0, Math.max(count, eligible.length));
 
   const picked: StimulationMission[] = [];
   const usedCodes = new Set<string>();

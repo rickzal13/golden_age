@@ -62,6 +62,29 @@ describe("stimulation module business logic", () => {
     expect(new Set(first.map((m) => m.code)).size).toBe(3);
   });
 
+  it("never assigns older-child activities (like walking) to a 0-month-old infant", () => {
+    for (const age of [0, 2, 4, 6, 9, 12, 18, 24, 36, 48]) {
+      const missions = selectDailyMissions(
+        "infant-check",
+        age,
+        ["serve_return", "co_regulation", "sensory"],
+        "2026-12-31",
+      );
+      expect(missions.length).toBe(3);
+      for (const m of missions) {
+        expect(age).toBeGreaterThanOrEqual(m.minMonths);
+        expect(age).toBeLessThanOrEqual(m.maxMonths);
+      }
+    }
+    const newborn = selectDailyMissions(
+      "newborn-1",
+      0,
+      ["serve_return", "co_regulation", "sensory"],
+      "2026-12-31",
+    );
+    expect(newborn.map((m) => m.code)).not.toContain("stim-sen-walk");
+  });
+
   it("builds 7-day summary with streak and average patience rating", () => {
     const today = "2026-12-31";
     const summary = buildStimulationSummary(
