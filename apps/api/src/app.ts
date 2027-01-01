@@ -1,7 +1,9 @@
 import { Hono } from "hono";
+import { secureHeaders } from "hono/secure-headers";
 import type { Env } from "./env";
 import { cors } from "./middleware/cors";
 import { logger } from "./middleware/logger";
+import { rateLimit } from "./middleware/rate-limit";
 import { requestId } from "./middleware/request-id";
 import { aiAccessRoutes } from "./modules/ai-access/ai-access.routes";
 import { authRoutes } from "./modules/auth/auth.routes";
@@ -24,8 +26,20 @@ export function createApp(env: Env) {
   const app = new Hono<{ Bindings: Env }>();
 
   app.use("*", requestId);
+  app.use("*", secureHeaders());
   app.use("*", cors(env));
   app.use("*", logger());
+
+  // Basic per-instance rate limits on public auth endpoints
+  app.use("/api/v1/auth/login", rateLimit({ windowMs: 60_000, max: 15, keyPrefix: "auth-login" }));
+  app.use(
+    "/api/v1/auth/register",
+    rateLimit({ windowMs: 60_000, max: 10, keyPrefix: "auth-register" }),
+  );
+  app.use(
+    "/api/v1/auth/refresh",
+    rateLimit({ windowMs: 60_000, max: 30, keyPrefix: "auth-refresh" }),
+  );
 
   app.onError((err, c) => {
     const requestId = c.get("requestId") ?? "unknown";
@@ -38,14 +52,22 @@ export function createApp(env: Env) {
 
     const statusCode = custom.statusCode || 500;
     const code = custom.code || "INTERNAL_ERROR";
-    const message = custom.message || "An unexpected error occurred";
+    const message =
+      statusCode >= 500 ? "An unexpected error occurred" : custom.message || "Request failed";
 
     if (statusCode >= 500) {
       console.error(`[${requestId}] Unhandled error:`, err);
     }
 
     return c.json(
-      { error: { code, message, details: custom.details, requestId } },
+      {
+        error: {
+          code,
+          message,
+          ...(statusCode < 500 && custom.details !== undefined ? { details: custom.details } : {}),
+          requestId,
+        },
+      },
       statusCode as 400 | 401 | 403 | 404 | 409 | 429 | 500,
     );
   });

@@ -12,7 +12,14 @@ interface TelegramWebhookBody {
 
 export const telegramRoutes = new Hono().post("/webhook", async (c) => {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
-  if (secret && c.req.header("x-telegram-bot-api-secret-token") !== secret) {
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      return c.json(
+        { error: { code: "NOT_CONFIGURED", message: "Webhook secret is not configured" } },
+        503,
+      );
+    }
+  } else if (c.req.header("x-telegram-bot-api-secret-token") !== secret) {
     return c.json({ error: { code: "UNAUTHORIZED", message: "Invalid webhook secret" } }, 401);
   }
 

@@ -6,7 +6,7 @@ import type {
 } from "@golden-age/shared";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb } from "../../lib/db";
-import { familyMembers, users } from "../../lib/db/schema";
+import { familyMembers, oauthAccounts, users } from "../../lib/db/schema";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../lib/errors";
 
 async function findActiveMembershipForUser(userId: string) {
@@ -20,7 +20,15 @@ async function findActiveMembershipForUser(userId: string) {
     .limit(1);
   if (byId) return byId;
 
-  // Lazy auto-link by email (works seamlessly for Email/Password & Google Sign-In)
+  // Lazy auto-link by email is restricted strictly to verified Google OAuth accounts
+  // so unverified email/password signups cannot claim an invited family's data.
+  const [googleAccount] = await db
+    .select({ id: oauthAccounts.id })
+    .from(oauthAccounts)
+    .where(and(eq(oauthAccounts.userId, userId), eq(oauthAccounts.provider, "google")))
+    .limit(1);
+  if (!googleAccount) return null;
+
   const [userRow] = await db
     .select({ id: users.id, email: users.email })
     .from(users)
